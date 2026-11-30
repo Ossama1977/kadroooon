@@ -1,0 +1,1147 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Security Helpers
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    // Permanent Spark-plan auth gate (supports free Anonymous Auth, Email/Password, Phone OTP, and Google)
+    function isVerifiedUser() {
+      return isSignedIn() && (
+        request.auth.token.email_verified == true ||
+        request.auth.token.firebase.sign_in_provider == 'password' ||
+        request.auth.token.firebase.sign_in_provider == 'phone' ||
+        request.auth.token.firebase.sign_in_provider == 'anonymous'
+      );
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email == 'osamaelsamad23@gmail.com' && request.auth.token.email_verified == true) ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOwner(data) {
+      return isVerifiedUser() && data.ownerId == request.auth.uid;
+    }
+
+    // Entity Validation Blueprints
+    function isValidBranch(data) {
+      return data.keys().hasAll(['id', 'name', 'city', 'lat', 'lng', 'radiusMeters', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'name', 'city', 'managerName', 'managerPhone', 'whatsapp',
+          'address', 'phone', 'lat', 'lng', 'radiusMeters', 'workStartTime',
+          'workEndTime', 'logoUrl', 'isSuspended', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.city is string && data.city.size() >= 2 && data.city.size() <= 100
+        && data.lat is number && data.lng is number && data.radiusMeters is number
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('managerName' in data) || (data.managerName is string && data.managerName.size() <= 120))
+        && (!('managerPhone' in data) || (data.managerPhone is string && data.managerPhone.size() <= 30))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 250))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('workStartTime' in data) || (data.workStartTime is string && data.workStartTime.size() <= 10))
+        && (!('workEndTime' in data) || (data.workEndTime is string && data.workEndTime.size() <= 10))
+        && (!('logoUrl' in data) || (data.logoUrl is string && data.logoUrl.size() <= 500))
+        && (!('isSuspended' in data) || data.isSuspended is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidEmployee(data) {
+      return data.keys().hasAll(['id', 'name', 'phone', 'hierarchy', 'centerId', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'code', 'name', 'phone', 'whatsapp', 'email', 'authUid', 'hierarchy', 'jobTitle', 'spec', 'centerId',
+          'shift', 'salary', 'nationalId', 'nationalIdEncrypted', 'nationalIdLast4', 'bankAccountNumber',
+          'birthDate', 'city', 'governorate', 'address', 'qualification', 'experience', 'certificates',
+          'status', 'hireDate', 'boundDeviceId', 'photoUrl', 'idCardPhotoUrl',
+          'isArchived', 'archivedAt', 'archivedBy', 'archiveReason', 'managerNotes',
+          'username', 'customPassword', 'passwordHash', 'warningsJson', 'sharedDeviceBlocked', 'transferHistoryJson',
+          'testStatus', 'firstTimeTestCompletedAt', 'profileSelfCompleted',
+          'specialistStatus', 'specialistStatusCode', 'specialistStatusUpdatedAt', 'specialistStatusNotes',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is number
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.phone is string && data.phone.size() >= 5 && data.phone.size() <= 30
+        && data.hierarchy is string && data.hierarchy.size() >= 2 && data.hierarchy.size() <= 50
+        && isValidId(data.centerId)
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('code' in data) || (data.code is string && data.code.size() <= 40))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!('email' in data) || (data.email is string && data.email.size() <= 150))
+        && (!('authUid' in data) || (data.authUid is string && data.authUid.size() <= 128))
+        && (!('jobTitle' in data) || (data.jobTitle is string && data.jobTitle.size() <= 80))
+        && (!('spec' in data) || (data.spec is string && data.spec.size() <= 200))
+        && (!('shift' in data) || (data.shift is string && data.shift.size() <= 100))
+        && (!('salary' in data) || data.salary is number)
+        && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 30))
+        && (!('nationalIdEncrypted' in data) || (data.nationalIdEncrypted is string && data.nationalIdEncrypted.size() <= 200))
+        && (!('nationalIdLast4' in data) || (data.nationalIdLast4 is string && data.nationalIdLast4.size() <= 8))
+        && (!('bankAccountNumber' in data) || (data.bankAccountNumber is string && data.bankAccountNumber.size() <= 60))
+        && (!('birthDate' in data) || (data.birthDate is string && data.birthDate.size() <= 20))
+        && (!('city' in data) || (data.city is string && data.city.size() <= 80))
+        && (!('governorate' in data) || (data.governorate is string && data.governorate.size() <= 60))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 250))
+        && (!('qualification' in data) || (data.qualification is string && data.qualification.size() <= 150))
+        && (!('experience' in data) || (data.experience is string && data.experience.size() <= 500))
+        && (!('certificates' in data) || (data.certificates is string && data.certificates.size() <= 500))
+        && (!('status' in data) || (data.status is string && data.status.size() <= 30))
+        && (!('hireDate' in data) || (data.hireDate is string && data.hireDate.size() <= 30))
+        && (!('boundDeviceId' in data) || (data.boundDeviceId is string && data.boundDeviceId.size() <= 120))
+        && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 50000))
+        && (!('idCardPhotoUrl' in data) || (data.idCardPhotoUrl is string && data.idCardPhotoUrl.size() <= 50000))
+        && (!('isArchived' in data) || data.isArchived is bool)
+        && (!('archivedAt' in data) || (data.archivedAt is string && data.archivedAt.size() <= 40))
+        && (!('archivedBy' in data) || (data.archivedBy is string && data.archivedBy.size() <= 120))
+        && (!('archiveReason' in data) || (data.archiveReason is string && data.archiveReason.size() <= 200))
+        && (!('managerNotes' in data) || (data.managerNotes is string && data.managerNotes.size() <= 1000))
+        && (!('username' in data) || (data.username is string && data.username.size() <= 60))
+        && (!('customPassword' in data) || (data.customPassword is string && data.customPassword.size() <= 80))
+        && (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() <= 200))
+        && (!('warningsJson' in data) || (data.warningsJson is string && data.warningsJson.size() <= 8000))
+        && (!('sharedDeviceBlocked' in data) || data.sharedDeviceBlocked is bool)
+        && (!('transferHistoryJson' in data) || (data.transferHistoryJson is string && data.transferHistoryJson.size() <= 4000))
+        && (!('testStatus' in data) || (data.testStatus is string && data.testStatus.size() <= 40))
+        && (!('firstTimeTestCompletedAt' in data) || (data.firstTimeTestCompletedAt is string && data.firstTimeTestCompletedAt.size() <= 40))
+        && (!('profileSelfCompleted' in data) || data.profileSelfCompleted is bool)
+        && (!('specialistStatus' in data) || data.specialistStatus in ['حالي نشط', 'منقطع', 'انتظار', 'أنهى برامجه'])
+        && (!('specialistStatusCode' in data) || data.specialistStatusCode in ['STS-ACTIVE', 'STS-DISCONTINUED', 'STS-WAITING', 'STS-COMPLETED'])
+        && (!('specialistStatusUpdatedAt' in data) || (data.specialistStatusUpdatedAt is string && data.specialistStatusUpdatedAt.size() <= 40))
+        && (!('specialistStatusNotes' in data) || (data.specialistStatusNotes is string && data.specialistStatusNotes.size() <= 500))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll(['id', 'name', 'centerId', 'type', 'time', 'date', 'delay', 'method', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'name', 'staffId', 'centerId', 'type', 'time', 'timeWithSeconds', 'date',
+          'delay', 'method', 'distanceMeters', 'isWithinGps', 'locationVerified', 'lat',
+          'lng', 'deviceId', 'deviceType', 'photoDataUrl', 'faceVerified',
+          'managerApprovalStatus', 'approvedBy', 'qrToken', 'notes',
+          'employeeId', 'branchId', 'checkIn', 'checkOut', 'sessionsToday',
+          'isFirstTimeTest', 'testLabel', 'testApprovedByManager', 'testApprovedBy',
+          'isOnline', 'attendanceType', 'exceptionFlag', 'isApprovedException', 'exceptionLabel', 'source',
+          'ownerId', 'createdAt'
+        ])
+        && data.id is number
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && isValidId(data.centerId)
+        && data.type in ['حضور', 'انصراف']
+        && data.time is string && data.time.size() >= 3 && data.time.size() <= 40
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.delay is number
+        && data.method in ['qr', 'online', 'manual', 'gps', 'gps_qr']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('staffId' in data) || data.staffId is number)
+        && (!('timeWithSeconds' in data) || (data.timeWithSeconds is string && data.timeWithSeconds.size() <= 40))
+        && (!('distanceMeters' in data) || data.distanceMeters is number)
+        && (!('isWithinGps' in data) || data.isWithinGps is bool)
+        && (!('locationVerified' in data) || data.locationVerified is bool)
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 120))
+        && (!('deviceType' in data) || (data.deviceType is string && data.deviceType.size() <= 80))
+        && (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 120000))
+        && (!('faceVerified' in data) || data.faceVerified is bool)
+        && (!('managerApprovalStatus' in data) || data.managerApprovalStatus in ['pending', 'approved', 'rejected'])
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 120))
+        && (!('qrToken' in data) || (data.qrToken is string && data.qrToken.size() <= 160))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('employeeId' in data) || data.employeeId is number)
+        && (!('branchId' in data) || isValidId(data.branchId))
+        && (!('checkIn' in data) || (data.checkIn is string && data.checkIn.size() <= 40))
+        && (!('checkOut' in data) || (data.checkOut is string && data.checkOut.size() <= 40))
+        && (!('sessionsToday' in data) || data.sessionsToday is number)
+        && (!('isFirstTimeTest' in data) || data.isFirstTimeTest is bool)
+        && (!('testLabel' in data) || (data.testLabel is string && data.testLabel.size() <= 80))
+        && (!('testApprovedByManager' in data) || data.testApprovedByManager is bool)
+        && (!('testApprovedBy' in data) || (data.testApprovedBy is string && data.testApprovedBy.size() <= 120))
+        && (!('isOnline' in data) || data.isOnline is bool)
+        && (!('attendanceType' in data) || data.attendanceType in ['normal', 'online'])
+        && (!('exceptionFlag' in data) || data.exceptionFlag is bool)
+        && (!('isApprovedException' in data) || data.isApprovedException is bool)
+        && (!('exceptionLabel' in data) || (data.exceptionLabel is string && data.exceptionLabel.size() <= 160))
+        && (!('source' in data) || (data.source is string && data.source.size() <= 60))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReport(data) {
+      return data.keys().hasAll(['id', 'centerId', 'reportDate', 'periodType', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'centerId', 'reportDate', 'periodType', 'presentCount',
+          'absentCount', 'lateCount', 'attendanceRate', 'summaryText', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.centerId is string && data.centerId.size() >= 2 && data.centerId.size() <= 64
+        && data.reportDate is string && data.reportDate.size() >= 7 && data.reportDate.size() <= 30
+        && data.periodType in ['daily', 'monthly', 'annual']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('presentCount' in data) || data.presentCount is number)
+        && (!('absentCount' in data) || data.absentCount is number)
+        && (!('lateCount' in data) || data.lateCount is number)
+        && (!('attendanceRate' in data) || data.attendanceRate is number)
+        && (!('summaryText' in data) || (data.summaryText is string && data.summaryText.size() <= 4000))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQrCode(data) {
+      return data.keys().hasAll(['id', 'centerId', 'shiftType', 'token', 'validFrom', 'validUntil', 'isActive', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'centerId', 'shiftType', 'token', 'validFrom', 'validUntil', 'isActive', 'ownerId', 'createdAt'])
+        && isValidId(data.id)
+        && isValidId(data.centerId)
+        && data.shiftType in ['morning', 'evening', 'emergency']
+        && data.token is string && data.token.size() >= 6 && data.token.size() <= 200
+        && data.validFrom is string && data.validFrom.size() <= 40
+        && data.validUntil is string && data.validUntil.size() <= 40
+        && data.isActive is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['id', 'category', 'title', 'message', 'isRead', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'centerId', 'staffName', 'category', 'title', 'message', 'phone', 'isRead', 'ownerId', 'createdAt'])
+        && isValidId(data.id)
+        && data.category in ['late_alert', 'absence_alert', 'gps_approval', 'daily_report', 'storage_alert', 'device_alert']
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 150
+        && data.message is string && data.message.size() >= 2 && data.message.size() <= 600
+        && data.isRead is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('centerId' in data) || (data.centerId is string && data.centerId.size() <= 64))
+        && (!('staffName' in data) || (data.staffName is string && data.staffName.size() <= 120))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBackup(data) {
+      return data.keys().hasAll(['id', 'label', 'backupType', 'sizeBytes', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly(['id', 'label', 'backupType', 'sizeBytes', 'countsSummary', 'ownerId', 'createdAt'])
+        && isValidId(data.id)
+        && data.label is string && data.label.size() >= 2 && data.label.size() <= 150
+        && data.backupType in ['auto_midnight', 'manual', 'pre_cleanup']
+        && data.sizeBytes is number
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('countsSummary' in data) || (data.countsSummary is string && data.countsSummary.size() <= 500))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLeave(data) {
+      return data.keys().hasAll(['id', 'staffName', 'centerId', 'type', 'date', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'staffId', 'staffName', 'centerId', 'type', 'date', 'endDate', 'from', 'to',
+          'reason', 'status', 'reviewedBy', 'clientCreatedAt', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is number
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 120
+        && isValidId(data.centerId)
+        && data.type in ['غياب ليوم محدد', 'غياب لفترة (إجازة)', 'استئذان ساعات', 'حالة طارئة']
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.status in ['معلق', 'مقبول', 'مرفوض']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('staffId' in data) || data.staffId is number)
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 20))
+        && (!('from' in data) || (data.from is string && data.from.size() <= 40))
+        && (!('to' in data) || (data.to is string && data.to.size() <= 40))
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 600))
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 120))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 30))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAppLink(data) {
+      return data.keys().hasAll(['id', 'token', 'employeeName', 'centerId', 'roleType', 'isActive', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'token', 'copyCode', 'employeeId', 'employeeName', 'centerId', 'roleType',
+          'phone', 'whatsapp', 'username', 'activationCode', 'isActivated', 'activatedAt',
+          'activationCodeUsedCount', 'boundDeviceId', 'deviceType', 'accountRegistered',
+          'registeredPassword', 'unauthorizedAttemptCount', 'lastUnauthorizedAttemptAt',
+          'lastUnauthorizedDevice', 'isActive', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.token is string && data.token.size() >= 6 && data.token.size() <= 100
+        && data.employeeName is string && data.employeeName.size() >= 2 && data.employeeName.size() <= 120
+        && isValidId(data.centerId)
+        && data.roleType in [
+          'نسخة مدير', 'نسخة أخصائي', 'نسخة عامل', 'نسخة مركز',
+          'نسخة لجهاز المركز لتسجيل الحضور عليها', 'متابع', 'مدير عام',
+          'موظف', 'مشرف', 'مدير فرع', 'أدمن'
+        ]
+        && data.isActive is bool
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('copyCode' in data) || (data.copyCode is string && data.copyCode.size() <= 40))
+        && (!('employeeId' in data) || data.employeeId is number)
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!('username' in data) || (data.username is string && data.username.size() <= 60))
+        && (!('activationCode' in data) || (data.activationCode is string && data.activationCode.size() <= 30))
+        && (!('isActivated' in data) || data.isActivated is bool)
+        && (!('activatedAt' in data) || (data.activatedAt is string && data.activatedAt.size() <= 40))
+        && (!('activationCodeUsedCount' in data) || data.activationCodeUsedCount is number)
+        && (!('boundDeviceId' in data) || (data.boundDeviceId is string && data.boundDeviceId.size() <= 120))
+        && (!('deviceType' in data) || (data.deviceType is string && data.deviceType.size() <= 80))
+        && (!('accountRegistered' in data) || data.accountRegistered is bool)
+        && (!('registeredPassword' in data) || (data.registeredPassword is string && data.registeredPassword.size() <= 80))
+        && (!('unauthorizedAttemptCount' in data) || data.unauthorizedAttemptCount is number)
+        && (!('lastUnauthorizedAttemptAt' in data) || (data.lastUnauthorizedAttemptAt is string && data.lastUnauthorizedAttemptAt.size() <= 40))
+        && (!('lastUnauthorizedDevice' in data) || (data.lastUnauthorizedDevice is string && data.lastUnauthorizedDevice.size() <= 80))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Connection Check Document
+    match /test/{docId} {
+      allow get: if isSignedIn() && isValidId(docId);
+    }
+
+    // Admins Collection
+    match /admins/{adminUid} {
+      allow get: if isAdmin() && isValidId(adminUid);
+      allow list: if isAdmin();
+      allow create, update, delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 1. Branches Collection (Shared centrally via Anonymous / Auth clients without manual Google setup)
+    match /branches/{branchId} {
+      allow get: if isValidId(branchId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(branchId) && isValidBranch(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(branchId) && isValidBranch(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'city', 'managerName', 'managerPhone', 'whatsapp', 'address',
+            'phone', 'lat', 'lng', 'radiusMeters', 'workStartTime', 'workEndTime',
+            'logoUrl', 'isSuspended', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(branchId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 2. Employees Collection
+    match /employees/{employeeId} {
+      allow get: if isValidId(employeeId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(employeeId) && isValidEmployee(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().centerId == 'CENTRAL-ADMIN' || exists(/databases/$(database)/documents/branches/$(incoming().centerId)));
+      allow update: if isVerifiedUser() && isValidId(employeeId) && isValidEmployee(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'code', 'name', 'phone', 'whatsapp', 'email', 'authUid', 'hierarchy', 'jobTitle', 'spec', 'centerId',
+            'shift', 'salary', 'nationalId', 'nationalIdEncrypted', 'nationalIdLast4', 'bankAccountNumber',
+            'birthDate', 'city', 'governorate', 'address', 'qualification', 'experience', 'certificates',
+            'status', 'hireDate', 'boundDeviceId', 'photoUrl', 'idCardPhotoUrl',
+            'isArchived', 'archivedAt', 'archivedBy', 'archiveReason', 'managerNotes',
+            'username', 'customPassword', 'passwordHash', 'warningsJson', 'sharedDeviceBlocked', 'transferHistoryJson',
+            'testStatus', 'firstTimeTestCompletedAt', 'profileSelfCompleted',
+            'specialistStatus', 'specialistStatusCode', 'specialistStatusUpdatedAt', 'specialistStatusNotes',
+            'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(employeeId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 3. Attendance Collection (Live Desktop <-> Mobile synchronization across verified clients)
+    match /attendance/{recordId} {
+      allow get: if isValidId(recordId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(recordId) && isValidAttendance(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/branches/$(incoming().centerId));
+      allow update: if isVerifiedUser() && isValidId(recordId) && isValidAttendance(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && existing().managerApprovalStatus == 'pending'
+            && incoming().diff(existing()).affectedKeys().hasOnly(['managerApprovalStatus', 'approvedBy', 'notes']))
+        );
+      allow delete: if isValidId(recordId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 4. Reports Collection
+    match /reports/{reportId} {
+      allow get: if isValidId(reportId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(reportId) && isValidReport(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(reportId) && isValidReport(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isOwner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'presentCount', 'absentCount', 'lateCount', 'attendanceRate', 'summaryText'
+          ]))
+        );
+      allow delete: if isValidId(reportId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 5. QR Codes Collection
+    match /qr_codes/{qrId} {
+      allow get: if isValidId(qrId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(qrId) && isValidQrCode(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && exists(/databases/$(database)/documents/branches/$(incoming().centerId));
+      allow update: if isVerifiedUser() && isValidId(qrId) && isValidQrCode(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['isActive', 'validUntil', 'token']))
+        );
+      allow delete: if isValidId(qrId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 6. Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(notificationId) && isValidNotification(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['isRead']))
+        );
+      allow delete: if isValidId(notificationId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 7. Backups Collection
+    match /backups/{backupId} {
+      allow get: if isValidId(backupId) && (isAdmin() || (resource != null && isOwner(existing())));
+      allow list: if isVerifiedUser() && (existing().ownerId == request.auth.uid || isAdmin());
+      allow create: if isVerifiedUser() && isValidId(backupId) && isValidBackup(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(backupId) && isValidBackup(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && isAdmin();
+      allow delete: if isValidId(backupId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 8. App Links Collection (Version Generator + Single-Device Lock + Unauthorized Attempt Alerts)
+    match /app_links/{linkId} {
+      allow get: if isValidId(linkId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(linkId) && isValidAppLink(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(linkId) && isValidAppLink(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isOwner(existing()) && incoming().diff(existing()).affectedKeys().hasOnly([
+            'copyCode', 'employeeName', 'centerId', 'phone', 'whatsapp', 'isActive', 'roleType',
+            'username', 'activationCode', 'isActivated', 'activatedAt', 'activationCodeUsedCount',
+            'boundDeviceId', 'deviceType', 'accountRegistered', 'registeredPassword',
+            'unauthorizedAttemptCount', 'lastUnauthorizedAttemptAt', 'lastUnauthorizedDevice', 'updatedAt'
+          ])) ||
+          (existing().isActive == true
+            && (existing().get('isActivated', false) == false
+              || existing().get('accountRegistered', false) == false
+              || existing().get('boundDeviceId', '') == '')
+            && incoming().isActivated == true
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'employeeId', 'employeeName', 'centerId', 'phone', 'whatsapp',
+              'username', 'activationCode', 'isActivated', 'activatedAt', 'activationCodeUsedCount',
+              'boundDeviceId', 'deviceType', 'accountRegistered', 'registeredPassword', 'updatedAt'
+            ])) ||
+          (existing().get('boundDeviceId', '') != ''
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'unauthorizedAttemptCount', 'lastUnauthorizedAttemptAt', 'lastUnauthorizedDevice', 'updatedAt'
+            ]))
+        );
+      allow delete: if isValidId(linkId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    function isValidSession(data) {
+      return data.keys().hasAll(['id', 'title', 'specialistName', 'category', 'date', 'time', 'centerName', 'status', 'casesCount', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'title', 'specialistId', 'specialistName', 'category', 'date', 'time', 'centerId', 'centerName',
+          'status', 'casesCount', 'specialistStatus', 'notes', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is number
+        && data.title is string && data.title.size() >= 2 && data.title.size() <= 160
+        && (!('specialistId' in data) || data.specialistId is number)
+        && data.specialistName is string && data.specialistName.size() >= 2 && data.specialistName.size() <= 120
+        && data.category is string && data.category.size() >= 2 && data.category.size() <= 100
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.time is string && data.time.size() >= 2 && data.time.size() <= 40
+        && (!('centerId' in data) || (data.centerId is string && data.centerId.size() <= 64))
+        && data.centerName is string && data.centerName.size() >= 2 && data.centerName.size() <= 140
+        && data.status in ['قادمة', 'جارية', 'مكتملة']
+        && data.casesCount is number
+        && (!('specialistStatus' in data) || data.specialistStatus in ['حالي نشط', 'منقطع', 'انتظار', 'أنهى برامجه'])
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSpecialistStatus(data) {
+      return data.keys().hasAll(['id', 'staffId', 'staffName', 'centerId', 'status', 'statusCode', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'staffId', 'staffName', 'centerId', 'centerName',
+          'status', 'statusCode', 'notes', 'updatedBy', 'clientUpdatedAt',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.staffId is number
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 120
+        && isValidId(data.centerId)
+        && (!('centerName' in data) || (data.centerName is string && data.centerName.size() <= 140))
+        && data.status in ['حالي نشط', 'منقطع', 'انتظار', 'أنهى برامجه']
+        && data.statusCode in ['STS-ACTIVE', 'STS-DISCONTINUED', 'STS-WAITING', 'STS-COMPLETED']
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 120))
+        && (!('clientUpdatedAt' in data) || (data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidUserPreferences(data) {
+      return data.keys().hasAll(['uid', 'enabled', 'darkMode', 'accent', 'fontScale', 'uiStyle', 'language', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'userScopeKey', 'centerId', 'classicThemeJson', 'enabled', 'darkMode', 'accent', 'fontScale', 'uiStyle', 'language',
+          'notificationsJson', 'designMode', 'structureMode', 'loginMode', 'rememberSession30Days', 'updatedAt'
+        ])
+        && data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128
+        && (!('userScopeKey' in data) || (data.userScopeKey is string && data.userScopeKey.size() <= 80))
+        && (!('centerId' in data) || (data.centerId is string && data.centerId.size() <= 80))
+        && (!('classicThemeJson' in data) || (data.classicThemeJson is string && data.classicThemeJson.size() <= 1000))
+        && data.enabled is bool
+        && data.darkMode is bool
+        && data.accent is string && data.accent.size() >= 2 && data.accent.size() <= 30
+        && data.fontScale is string && data.fontScale.size() >= 2 && data.fontScale.size() <= 20
+        && data.uiStyle is string && data.uiStyle.size() >= 2 && data.uiStyle.size() <= 20
+        && data.language is string && data.language.size() >= 2 && data.language.size() <= 10
+        && (!('notificationsJson' in data) || (data.notificationsJson is string && data.notificationsJson.size() <= 1000))
+        && (!('designMode' in data) || data.designMode in ['new', 'classic'])
+        && (!('structureMode' in data) || data.structureMode in ['new', 'old'])
+        && (!('loginMode' in data) || data.loginMode in ['internal_auth', 'mobile_otp', 'legacy'])
+        && (!('rememberSession30Days' in data) || data.rememberSession30Days is bool)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInternalUser(data) {
+      return data.keys().hasAll(['id', 'name', 'username', 'passwordHash', 'role', 'centerId', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'name', 'username', 'passwordHash', 'role', 'centerId', 'phone',
+          'staffId', 'boundDeviceId', 'isActive', 'clientCreatedAt', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.username is string && data.username.size() >= 2 && data.username.size() <= 80
+        && data.passwordHash is string && data.passwordHash.size() >= 10 && data.passwordHash.size() <= 200
+        && data.role in ['مدير', 'أخصائي', 'إداري']
+        && isValidId(data.centerId)
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('staffId' in data) || data.staffId is number)
+        && (!('boundDeviceId' in data) || (data.boundDeviceId is string && data.boundDeviceId.size() <= 120))
+        && (!('isActive' in data) || data.isActive is bool)
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisit(data) {
+      return data.keys().hasAll(['id', 'visitorName', 'visitorRole', 'centerId', 'centerName', 'visitType', 'date', 'time', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'visitorName', 'visitorRole', 'centerId', 'centerName', 'visitType',
+          'deviceLabel', 'pageName', 'notes', 'date', 'time', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.visitorName is string && data.visitorName.size() >= 2 && data.visitorName.size() <= 120
+        && data.visitorRole is string && data.visitorRole.size() >= 2 && data.visitorRole.size() <= 80
+        && isValidId(data.centerId)
+        && data.centerName is string && data.centerName.size() >= 2 && data.centerName.size() <= 140
+        && data.visitType in ['auto_access', 'field_visit']
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.time is string && data.time.size() >= 2 && data.time.size() <= 40
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('deviceLabel' in data) || (data.deviceLabel is string && data.deviceLabel.size() <= 120))
+        && (!('pageName' in data) || (data.pageName is string && data.pageName.size() <= 120))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTransfer(data) {
+      return data.keys().hasAll(['id', 'staffId', 'staffName', 'fromCenterId', 'fromCenterName', 'toCenterId', 'toCenterName', 'requestedBy', 'status', 'ownerId', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'id', 'staffId', 'staffName', 'fromCenterId', 'fromCenterName',
+          'toCenterId', 'toCenterName', 'requestedBy', 'reason', 'status',
+          'approvedBy', 'decisionDate', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.staffId is number
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 120
+        && isValidId(data.fromCenterId)
+        && isValidId(data.toCenterId)
+        && data.fromCenterName is string && data.fromCenterName.size() <= 140
+        && data.toCenterName is string && data.toCenterName.size() <= 140
+        && data.requestedBy is string && data.requestedBy.size() >= 2 && data.requestedBy.size() <= 120
+        && data.status in ['pending', 'approved', 'rejected']
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 500))
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 120))
+        && (!('decisionDate' in data) || (data.decisionDate is string && data.decisionDate.size() <= 40))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateExceptionalAttendance(data) {
+      return data.keys().hasAll(['id', 'staffId', 'staffName', 'centerId', 'branchTag', 'type', 'reason', 'time', 'date', 'isExceptional', 'ownerId', 'createdAt'])
+        && data.keys().hasOnly([
+          'id', 'staffId', 'staffName', 'centerId', 'branchTag', 'type', 'reason',
+          'time', 'timeWithSeconds', 'date', 'lat', 'lng', 'locationLabel',
+          'label', 'isDeveloperOnline', 'visibleToSupervisors',
+          'isExceptional', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.staffId is number
+        && data.staffName is string && data.staffName.size() >= 2 && data.staffName.size() <= 120
+        && data.centerId == 'ABADEYA-005'
+        && data.branchTag is string && data.branchTag.size() <= 40
+        && data.type in ['حضور', 'انصراف']
+        && data.reason is string && data.reason.size() >= 2 && data.reason.size() <= 600
+        && data.time is string && data.time.size() >= 2 && data.time.size() <= 40
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.isExceptional == true
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && (!('timeWithSeconds' in data) || (data.timeWithSeconds is string && data.timeWithSeconds.size() <= 40))
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && (!('locationLabel' in data) || (data.locationLabel is string && data.locationLabel.size() <= 200))
+        && (!('label' in data) || (data.label is string && data.label.size() <= 160))
+        && (!('isDeveloperOnline' in data) || data.isDeveloperOnline is bool)
+        && (!('visibleToSupervisors' in data) || data.visibleToSupervisors is bool)
+        && data.createdAt is timestamp;
+    }
+
+    // 9. Leaves Collection
+    match /leaves/{leaveId} {
+      allow get: if isValidId(leaveId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(leaveId) && isValidLeave(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(leaveId) && isValidLeave(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'reviewedBy', 'reason', 'date', 'endDate', 'from', 'to', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(leaveId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 10. Specialist Sessions Collection
+    match /sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(sessionId) && isValidSession(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(sessionId) && isValidSession(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'specialistId', 'specialistName', 'category', 'date', 'time', 'centerId', 'centerName', 'status', 'casesCount', 'specialistStatus', 'notes', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(sessionId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 11. User Design & Accessibility Preferences Collection (supports per-uid & per-user-center scoped keys)
+    match /user_preferences/{prefId} {
+      allow get: if isVerifiedUser() && isValidId(prefId) && (prefId == request.auth.uid || prefId.matches('^pref_.*') || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isVerifiedUser() && isValidId(prefId) && isValidUserPreferences(incoming())
+        && (prefId == request.auth.uid || prefId.matches('^pref_.*') || isAdmin())
+        && incoming().uid == prefId
+        && incoming().updatedAt == request.time;
+      allow delete: if isVerifiedUser() && isValidId(prefId) && (prefId == request.auth.uid || isAdmin());
+    }
+
+    // 12. Central Management Field Visits & Access Log Collection
+    match /visits/{visitId} {
+      allow get: if isValidId(visitId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(visitId) && isValidVisit(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(visitId) && isValidVisit(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt;
+      allow delete: if isValidId(visitId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 13. Staff Branch Transfer Requests & History Collection
+    match /transfers/{transferId} {
+      allow get: if isValidId(transferId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(transferId) && isValidTransfer(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(transferId) && isValidTransfer(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBy', 'decisionDate', 'updatedAt']))
+        );
+      allow delete: if isValidId(transferId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 14. Developer Online Attendance & Private Exceptional Punches (Visible ONLY to System Developer + General Supervisors)
+    match /private_exceptional_attendance/{recordId} {
+      allow get: if isVerifiedUser() && isValidId(recordId) && resource != null
+        && existing().isExceptional == true
+        && (existing().ownerId == request.auth.uid || (isAdmin() && existing().visibleToSupervisors == true));
+      allow list: if isVerifiedUser()
+        && existing().isExceptional == true
+        && (existing().ownerId == request.auth.uid || (isAdmin() && existing().visibleToSupervisors == true));
+      allow create: if isVerifiedUser() && isValidId(recordId) && isValidPrivateExceptionalAttendance(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().isExceptional == true
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser() && isValidId(recordId) && resource != null
+        && existing().ownerId == request.auth.uid;
+    }
+
+    // 15. Internal Application Users Collection (Zero Firebase Auth employee accounts)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isVerifiedUser() || isAdmin());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(userId) && isValidInternalUser(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(userId) && isValidInternalUser(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'username', 'passwordHash', 'role', 'centerId', 'phone', 'staffId', 'boundDeviceId', 'isActive', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(userId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    // 16. System Metadata Collection (auto-init marker)
+    match /system_meta/{docId} {
+      allow get: if isValidId(docId) && (isVerifiedUser() || isAdmin());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create, update: if isVerifiedUser() && isValidId(docId)
+        && incoming().updatedAt == request.time;
+    }
+
+    // 17. Per-Center Theme Settings Collection
+    match /center_themes/{themeId} {
+      allow get: if isValidId(themeId) && (isVerifiedUser() || isAdmin());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create, update: if isVerifiedUser() && isValidId(themeId)
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(themeId) && isAdmin();
+    }
+
+    // 18. Specialist Program Statuses Collection
+    match /specialist_status/{statusId} {
+      allow get: if isValidId(statusId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(statusId) && isValidSpecialistStatus(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(statusId) && isValidSpecialistStatus(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (isVerifiedUser() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'staffName', 'centerId', 'centerName', 'status', 'statusCode', 'notes', 'updatedBy', 'clientUpdatedAt', 'updatedAt'
+          ]))
+        );
+      allow delete: if isValidId(statusId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    function isValidOnlineAttendanceAuditLog(data) {
+      return data.keys().hasAll([
+          'id', 'action', 'userId', 'userName', 'userPhone', 'branchId', 'branchName',
+          'role', 'punchType', 'date', 'time', 'timestamp', 'ownerId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'action', 'userId', 'userName', 'userPhone', 'branchId', 'branchName',
+          'role', 'punchType', 'date', 'time', 'timestamp', 'lat', 'lng', 'distanceMeters',
+          'deviceId', 'deviceType', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.action == 'ONLINE_ATTENDANCE_REGISTERED'
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() >= 2 && data.userName.size() <= 120
+        && data.userPhone == '01069579757'
+        && data.branchId == 'ABADEYA-005'
+        && data.branchName is string && data.branchName.size() >= 2 && data.branchName.size() <= 80
+        && data.role == 'branch_manager'
+        && data.punchType in ['حضور', 'انصراف']
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.time is string && data.time.size() >= 2 && data.time.size() <= 40
+        && data.timestamp is string && data.timestamp.size() >= 10 && data.timestamp.size() <= 50
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && (!('distanceMeters' in data) || data.distanceMeters is number)
+        && (!('deviceId' in data) || (data.deviceId is string && data.deviceId.size() <= 120))
+        && (!('deviceType' in data) || (data.deviceType is string && data.deviceType.size() <= 80))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    // 19. Internal Audit Log for Exclusive Online Attendance (NEVER readable by regular users or supervisors)
+    match /online_attendance_audit_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isVerifiedUser() && isValidId(logId) && isValidOnlineAttendanceAuditLog(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 20-25. Smart Case Profile Ecosystem (cases, case_services, case_sessions, case_assessments, case_plans, case_attachments)
+    function isValidCaseFile(data) {
+      return data.keys().hasAll([
+          'id', 'name', 'birthDate', 'status', 'centerId', 'draftState', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseCode', 'name', 'birthDate', 'age', 'nationalId', 'nationalIdLast4', 'gender',
+          'city', 'governorate', 'address', 'phone', 'whatsapp', 'guardianName', 'diagnosis',
+          'school', 'status', 'centerId', 'centerName', 'managerName', 'servicesCount',
+          'sessionsPerServiceSummary', 'draftState', 'notes', 'createdBy',
+          'clientCreatedAt', 'clientUpdatedAt', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 140
+        && data.birthDate is string && data.birthDate.size() <= 20
+        && data.status in ['نشط', 'انتظار', 'متوقف', 'أكمل برامجه', 'متابعة']
+        && isValidId(data.centerId)
+        && data.draftState in ['draft', 'final']
+        && (!('age' in data) || (data.age is number && data.age >= 0 && data.age <= 120))
+        && (!('caseCode' in data) || (data.caseCode is string && data.caseCode.size() <= 40))
+        && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 30))
+        && (!('nationalIdLast4' in data) || (data.nationalIdLast4 is string && data.nationalIdLast4.size() <= 8))
+        && (!('gender' in data) || data.gender in ['ذكر', 'أنثى'])
+        && (!('city' in data) || (data.city is string && data.city.size() <= 100))
+        && (!('governorate' in data) || (data.governorate is string && data.governorate.size() <= 80))
+        && (!('address' in data) || (data.address is string && data.address.size() <= 300))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 30))
+        && (!('guardianName' in data) || (data.guardianName is string && data.guardianName.size() <= 120))
+        && (!('diagnosis' in data) || (data.diagnosis is string && data.diagnosis.size() <= 250))
+        && (!('school' in data) || (data.school is string && data.school.size() <= 160))
+        && (!('centerName' in data) || (data.centerName is string && data.centerName.size() <= 140))
+        && (!('managerName' in data) || (data.managerName is string && data.managerName.size() <= 120))
+        && (!('servicesCount' in data) || data.servicesCount is number)
+        && (!('sessionsPerServiceSummary' in data) || (data.sessionsPerServiceSummary is string && data.sessionsPerServiceSummary.size() <= 400))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 120))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && (!('clientUpdatedAt' in data) || (data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseService(data) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'centerId', 'serviceName', 'sessionsPerWeek', 'totalPlannedSessions',
+          'completedSessions', 'specialistId', 'specialistName', 'dayOfWeek', 'startTime', 'endTime',
+          'isActive', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'centerId', 'serviceName', 'sessionsPerWeek', 'totalPlannedSessions',
+          'completedSessions', 'specialistId', 'specialistName', 'dayOfWeek', 'startTime', 'endTime',
+          'scheduleSlotsJson', 'isActive', 'notes', 'clientCreatedAt', 'clientUpdatedAt',
+          'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.centerId)
+        && data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 120
+        && data.sessionsPerWeek is number && data.sessionsPerWeek >= 1 && data.sessionsPerWeek <= 21
+        && data.totalPlannedSessions is number && data.totalPlannedSessions >= 1 && data.totalPlannedSessions <= 500
+        && data.completedSessions is number && data.completedSessions >= 0 && data.completedSessions <= 500
+        && data.specialistId is number
+        && data.specialistName is string && data.specialistName.size() >= 2 && data.specialistName.size() <= 120
+        && data.dayOfWeek is string && data.dayOfWeek.size() >= 2 && data.dayOfWeek.size() <= 30
+        && data.startTime is string && data.startTime.size() >= 2 && data.startTime.size() <= 20
+        && data.endTime is string && data.endTime.size() >= 2 && data.endTime.size() <= 20
+        && data.isActive is bool
+        && (!('scheduleSlotsJson' in data) || (data.scheduleSlotsJson is string && data.scheduleSlotsJson.size() <= 4000))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && (!('clientUpdatedAt' in data) || (data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseSession(data) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'caseName', 'serviceName', 'specialistName', 'centerId',
+          'date', 'time', 'attendanceStatus', 'method', 'ownerId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'caseName', 'serviceId', 'serviceName', 'specialistId', 'specialistName',
+          'centerId', 'centerName', 'date', 'time', 'checkInTime', 'checkOutTime',
+          'attendanceStatus', 'method', 'lat', 'lng', 'distanceMeters', 'photoDataUrl',
+          'linkedSessionId', 'notes', 'recordedBy', 'clientCreatedAt', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && data.caseName is string && data.caseName.size() >= 2 && data.caseName.size() <= 140
+        && data.serviceName is string && data.serviceName.size() >= 2 && data.serviceName.size() <= 120
+        && data.specialistName is string && data.specialistName.size() >= 2 && data.specialistName.size() <= 120
+        && isValidId(data.centerId)
+        && data.date is string && data.date.size() >= 8 && data.date.size() <= 20
+        && data.time is string && data.time.size() >= 2 && data.time.size() <= 30
+        && data.attendanceStatus in ['تم جلسة', 'حضور', 'انصراف', 'منقطع', 'غياب']
+        && data.method in ['manual', 'gps', 'camera_qr', 'gps_qr']
+        && (!('serviceId' in data) || (data.serviceId is string && data.serviceId.size() <= 100))
+        && (!('specialistId' in data) || data.specialistId is number)
+        && (!('centerName' in data) || (data.centerName is string && data.centerName.size() <= 140))
+        && (!('checkInTime' in data) || (data.checkInTime is string && data.checkInTime.size() <= 30))
+        && (!('checkOutTime' in data) || (data.checkOutTime is string && data.checkOutTime.size() <= 30))
+        && (!('lat' in data) || data.lat is number)
+        && (!('lng' in data) || data.lng is number)
+        && (!('distanceMeters' in data) || data.distanceMeters is number)
+        && (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 120000))
+        && (!('linkedSessionId' in data) || data.linkedSessionId is number)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 600))
+        && (!('recordedBy' in data) || (data.recordedBy is string && data.recordedBy.size() <= 120))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCaseAssessment(data) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'centerId', 'assessmentDate', 'assessorName', 'isInitialIntake',
+          'domainScoresJson', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'centerId', 'assessmentDate', 'assessorName', 'isInitialIntake',
+          'domainScoresJson', 'recommendations', 'recommendedServicesJson',
+          'assignedSpecialistIdsJson', 'assignedSpecialistNamesJson', 'customFieldsJson',
+          'clientCreatedAt', 'clientUpdatedAt', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.centerId)
+        && data.assessmentDate is string && data.assessmentDate.size() >= 8 && data.assessmentDate.size() <= 20
+        && data.assessorName is string && data.assessorName.size() >= 2 && data.assessorName.size() <= 120
+        && data.isInitialIntake is bool
+        && data.domainScoresJson is string && data.domainScoresJson.size() <= 12000
+        && (!('recommendations' in data) || (data.recommendations is string && data.recommendations.size() <= 4000))
+        && (!('recommendedServicesJson' in data) || (data.recommendedServicesJson is string && data.recommendedServicesJson.size() <= 2000))
+        && (!('assignedSpecialistIdsJson' in data) || (data.assignedSpecialistIdsJson is string && data.assignedSpecialistIdsJson.size() <= 1000))
+        && (!('assignedSpecialistNamesJson' in data) || (data.assignedSpecialistNamesJson is string && data.assignedSpecialistNamesJson.size() <= 2000))
+        && (!('customFieldsJson' in data) || (data.customFieldsJson is string && data.customFieldsJson.size() <= 8000))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && (!('clientUpdatedAt' in data) || (data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCasePlan(data) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'centerId', 'planTitle', 'startDate', 'goalsJson', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'centerId', 'planTitle', 'startDate', 'endDate', 'objectivesSummary',
+          'goalsJson', 'testResultsSummary', 'smartFieldsJson', 'reservedTabFieldsJson',
+          'reservedSuggestions', 'clientCreatedAt', 'clientUpdatedAt', 'ownerId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.centerId)
+        && data.planTitle is string && data.planTitle.size() >= 2 && data.planTitle.size() <= 200
+        && data.startDate is string && data.startDate.size() >= 8 && data.startDate.size() <= 20
+        && data.goalsJson is string && data.goalsJson.size() <= 14000
+        && (!('endDate' in data) || (data.endDate is string && data.endDate.size() <= 20))
+        && (!('objectivesSummary' in data) || (data.objectivesSummary is string && data.objectivesSummary.size() <= 4000))
+        && (!('testResultsSummary' in data) || (data.testResultsSummary is string && data.testResultsSummary.size() <= 4000))
+        && (!('smartFieldsJson' in data) || (data.smartFieldsJson is string && data.smartFieldsJson.size() <= 8000))
+        && (!('reservedTabFieldsJson' in data) || (data.reservedTabFieldsJson is string && data.reservedTabFieldsJson.size() <= 8000))
+        && (!('reservedSuggestions' in data) || (data.reservedSuggestions is string && data.reservedSuggestions.size() <= 3000))
+        && (!('clientCreatedAt' in data) || (data.clientCreatedAt is string && data.clientCreatedAt.size() <= 40))
+        && (!('clientUpdatedAt' in data) || (data.clientUpdatedAt is string && data.clientUpdatedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCaseAttachment(data) {
+      return data.keys().hasAll([
+          'id', 'caseId', 'centerId', 'category', 'title', 'fileName', 'dataUrl', 'sizeBytes', 'ownerId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'centerId', 'category', 'title', 'fileName', 'mimeType', 'dataUrl',
+          'sizeBytes', 'uploadedBy', 'clientUploadedAt', 'ownerId', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.centerId)
+        && data.category is string && data.category.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 150
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 140
+        && (!('mimeType' in data) || (data.mimeType is string && data.mimeType.size() <= 100))
+        && data.dataUrl is string && data.dataUrl.size() <= 460000
+        && data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 460000
+        && (!('uploadedBy' in data) || (data.uploadedBy is string && data.uploadedBy.size() <= 120))
+        && (!('clientUploadedAt' in data) || (data.clientUploadedAt is string && data.clientUploadedAt.size() <= 40))
+        && data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    match /cases/{caseId} {
+      allow get: if isValidId(caseId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(caseId) && isValidCaseFile(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(caseId) && isValidCaseFile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(caseId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    match /case_services/{serviceId} {
+      allow get: if isValidId(serviceId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(serviceId) && isValidCaseService(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(serviceId) && isValidCaseService(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(serviceId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    match /case_sessions/{sessionId} {
+      allow get: if isValidId(sessionId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(sessionId) && isValidCaseSession(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(sessionId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    match /case_assessments/{assessmentId} {
+      allow get: if isValidId(assessmentId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(assessmentId) && isValidCaseAssessment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(assessmentId) && isValidCaseAssessment(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(assessmentId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    match /case_plans/{planId} {
+      allow get: if isValidId(planId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(planId) && isValidCasePlan(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() && isValidId(planId) && isValidCasePlan(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(planId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+
+    match /case_attachments/{attachmentId} {
+      allow get: if isValidId(attachmentId) && (isAdmin() || isVerifiedUser());
+      allow list: if isVerifiedUser() || isAdmin();
+      allow create: if isVerifiedUser() && isValidId(attachmentId) && isValidCaseAttachment(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time;
+      allow update: if false;
+      allow delete: if isValidId(attachmentId) && (isAdmin() || (resource != null && isOwner(existing())));
+    }
+  }
+}

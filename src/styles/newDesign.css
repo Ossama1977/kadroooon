@@ -1,0 +1,240 @@
+/* ============================================================================
+   kadroooon - Additive New Design Layer & High-Contrast Protection
+   Inspired by attached Liquid Button (333.jpg) & Ajustes Modern UI (3333.jpg)
+   Toggled via html[data-design="modern"] vs html[data-design="classic"]
+   ============================================================================ */
+
+/* Accessible contrast helper for any element on bg-theme-accent */
+.text-theme-accent-contrast {
+  color: var(--accent-contrast);
+}
+
+/* High-contrast protection inside Light Mode so light badges never wash out */
+html[data-theme="light"] .text-emerald-300,
+html[data-theme="light"] .text-emerald-400 {
+  color: #047857 !important;
+}
+html[data-theme="light"] .text-amber-300,
+html[data-theme="light"] .text-amber-400 {
+  color: #b45309 !important;
+}
+html[data-theme="light"] .text-blue-300,
+html[data-theme="light"] .text-blue-400 {
+  color: #1d4ed8 !important;
+}
+html[data-theme="light"] .text-rose-300,
+html[data-theme="light"] .text-rose-400 {
+  color: #be123c !important;
+}
+html[data-theme="light"] .text-indigo-300,
+html[data-theme="light"] .text-indigo-400 {
+  color: #4338ca !important;
+}
+html[data-theme="light"] .text-purple-300,
+html[data-theme="light"] .text-purple-400 {
+  color: #7e22ce !important;
+}
+html[data-theme="light"] .text-teal-300,
+html[data-theme="light"] .text-teal-400 {
+  color: #0f766e !important;
+}
+html[data-theme="light"] .text-slate-300,
+html[data-theme="light"] .text-slate-400 {
+  color: #475569 !important;
+}
+
+/* Force crisp high-contrast ink inside permanently dark cards on light theme */
+html[data-theme="light"] .from-\[\#0F1E3A\] .text-slate-300,
+html[data-theme="light"] .bg-\[\#0F1E3A\] .text-slate-300,
+html[data-theme="light"] .bg-\[\#0A1020\] .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+html[data-theme="light"] .bg-\[\#0F1E3A\] .text-slate-400,
+html[data-theme="light"] .bg-\[\#0A1020\] .text-slate-400 {
+  color: #94a3b8 !important;
+}
+html[data-theme="light"] .bg-\[\#0F1E3A\] .text-emerald-300,
+html[data-theme="light"] .bg-\[\#0A1020\] .text-emerald-400 {
+  color: #34d399 !important;
+}
+html[data-theme="light"] .bg-\[\#0F1E3A\] .text-amber-300,
+html[data-theme="light"] .bg-\[\#0A1020\] .text-amber-300 {
+  color: #fcd34d !important;
+}
+
+/* ============================================================================
+   Modern New Design Layer (activated when data-design="modern")
+   ============================================================================ */
+html[data-design="modern"][data-new-dark="true"] {
+  --bg-app: #09090d;
+  --bg-sidebar: #111118;
+  --bg-card: #16161f;
+  --bg-sub: #1e1e29;
+  --text-primary: #f8fafc;
+  --text-secondary: #b4b8c8;
+  --text-muted: #7c8296;
+  --border-main: rgba(255, 255, 255, 0.09);
+}
+
+html[data-design="modern"][data-new-dark="false"] {
+  --bg-app: #f4f5f9;
+  --bg-sidebar: #ffffff;
+  --bg-card: #ffffff;
+  --bg-sub: #edf0f7;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #64748b;
+  --border-main: #dbe2ee;
+}
+
+/* 7 Modern Accent Swatches */
+html[data-design="modern"][data-new-accent="rose"] {
+  --accent-color: #f43f5e;
+  --accent-hover: #e11d48;
+  --accent-contrast: #ffffff;
+  --accent-light: rgba(244, 63, 94, 0.16);
+}
+html[data-design="modern"][data-new-accent="purple"] {
+  --accent-color: #9333ea;
+  --accent-hover: #7e22ce;
+  --accent-contrast: #ffffff;
+  --accent-light: rgba(147, 51, 234, 0.16);
+}
+html[data-design="modern"][data-new-accent="blue"] {
+  --accent-color: #3b82f6;
+  --accent-hover: #2563eb;
+  --accent-contrast: #ffffff;
+  --accent-light: rgba(59, 130, 246, 0.16);
+}
+html[data-design="modern"][data-new-accent="emerald"] {
+  --accent-color: #10b981;
+  --accent-hover: #059669;
+  --accent-contrast: #06281e;
+  --accent-light: rgba(16, 185, 129, 0.16);
+}
+html[data-design="modern"][data-new-accent="yellow"] {
+  --accent-color: #facc15;
+  --accent-hover: #eab308;
+  --accent-contrast: #0f172a;
+  --accent-light: rgba(250, 204, 21, 0.18);
+}
+html[data-design="modern"][data-new-accent="orange"] {
+  --accent-color: #f97316;
+  --accent-hover: #ea580c;
+  --accent-contrast: #ffffff;
+  --accent-light: rgba(249, 115, 22, 0.16);
+}
+html[data-design="modern"][data-new-accent="gold"] {
+  --accent-color: #e9b44c;
+  --accent-hover: #d89f35;
+  --accent-contrast: #0a1020;
+  --accent-light: rgba(233, 180, 76, 0.18);
+}
+
+/* Font Scale Aa */
+html[data-design="modern"][data-new-scale="sm"] { font-size: 13px; }
+html[data-design="modern"][data-new-scale="md"] { font-size: 14px; }
+html[data-design="modern"][data-new-scale="lg"] { font-size: 15.5px; }
+html[data-design="modern"][data-new-scale="xl"] { font-size: 17px; }
+
+/* UI Radius Style (Rounded / Soft / Crisp) */
+html[data-design="modern"][data-new-style="rounded"] {
+  --nd-radius-card: 1.5rem;
+  --nd-radius-btn: 9999px;
+}
+html[data-design="modern"][data-new-style="soft"] {
+  --nd-radius-card: 1rem;
+  --nd-radius-btn: 0.85rem;
+}
+html[data-design="modern"][data-new-style="crisp"] {
+  --nd-radius-card: 0.65rem;
+  --nd-radius-btn: 0.5rem;
+}
+
+/* Tactile 3D Liquid Glass Button (inspired by 333.jpg) */
+html[data-design="modern"] .liquid-btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--nd-radius-btn, 9999px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -3px 6px rgba(0, 0, 0, 0.28),
+    0 10px 24px -8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+html[data-design="modern"] .liquid-btn::before {
+  content: '';
+  position: absolute;
+  inset: 1px 10% auto 10%;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+html[data-design="modern"] .liquid-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -3px 8px rgba(0, 0, 0, 0.32),
+    0 14px 28px -8px var(--accent-light, rgba(244, 63, 94, 0.38));
+}
+
+html[data-design="modern"] .liquid-btn:active {
+  transform: scale(0.97);
+}
+
+/* Obsidian Liquid Capsule variant (for dark secondary/toggle pills) */
+.liquid-btn-obsidian {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #1d1e28 0%, #0d0e14 100%);
+  color: #f8fafc;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.6),
+    0 10px 24px rgba(0, 0, 0, 0.35);
+}
+
+.liquid-btn-active-glow {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-hover) 100%);
+  color: var(--accent-contrast);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.55),
+    0 10px 26px -6px var(--accent-color);
+}
+
+/* Modern card elevation */
+html[data-design="modern"] .bg-theme-card,
+html.theme-new .bg-theme-card {
+  border-radius: var(--nd-radius-card, 1.5rem);
+  backdrop-filter: blur(10px);
+}
+
+/* NEW ADDITION - Mobile 90vh Swipeable Bottom Sheet Modal */
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.mobile-bottom-sheet {
+  animation: slideUpSheet 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@media (max-width: 639px) {
+  .mobile-touch-target {
+    min-height: 48px;
+  }
+}
+

@@ -1,0 +1,608 @@
+{
+  "entities": {
+    "Branch": {
+      "title": "Branch",
+      "description": "Rehabilitation center branch details, GPS geofence, manager info, and working hours.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "managerName": { "type": "string", "maxLength": 120 },
+        "managerPhone": { "type": "string", "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "address": { "type": "string", "maxLength": 250 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "radiusMeters": { "type": "number" },
+        "workStartTime": { "type": "string", "maxLength": 10 },
+        "workEndTime": { "type": "string", "maxLength": 10 },
+        "logoUrl": { "type": "string", "maxLength": 500 },
+        "isSuspended": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "city", "lat", "lng", "radiusMeters", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Rehabilitation center staff member with role, center assignment, and device binding.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "code": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "phone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "hierarchy": { "type": "string", "minLength": 2, "maxLength": 50 },
+        "jobTitle": { "type": "string", "maxLength": 80 },
+        "spec": { "type": "string", "maxLength": 200 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shift": { "type": "string", "maxLength": 100 },
+        "salary": { "type": "number" },
+        "nationalId": { "type": "string", "maxLength": 30 },
+        "nationalIdEncrypted": { "type": "string", "maxLength": 200 },
+        "nationalIdLast4": { "type": "string", "maxLength": 8 },
+        "bankAccountNumber": { "type": "string", "maxLength": 60 },
+        "birthDate": { "type": "string", "maxLength": 20 },
+        "city": { "type": "string", "maxLength": 80 },
+        "governorate": { "type": "string", "maxLength": 60 },
+        "address": { "type": "string", "maxLength": 250 },
+        "qualification": { "type": "string", "maxLength": 150 },
+        "experience": { "type": "string", "maxLength": 500 },
+        "certificates": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "maxLength": 30 },
+        "hireDate": { "type": "string", "maxLength": 30 },
+        "boundDeviceId": { "type": "string", "maxLength": 120 },
+        "photoUrl": { "type": "string", "maxLength": 50000 },
+        "idCardPhotoUrl": { "type": "string", "maxLength": 50000 },
+        "isArchived": { "type": "boolean" },
+        "archivedAt": { "type": "string", "maxLength": 40 },
+        "archivedBy": { "type": "string", "maxLength": 120 },
+        "archiveReason": { "type": "string", "maxLength": 200 },
+        "managerNotes": { "type": "string", "maxLength": 1000 },
+        "email": { "type": "string", "maxLength": 150 },
+        "authUid": { "type": "string", "maxLength": 128 },
+        "username": { "type": "string", "maxLength": 60 },
+        "passwordHash": { "type": "string", "maxLength": 200 },
+        "warningsJson": { "type": "string", "maxLength": 8000 },
+        "testStatus": { "type": "string", "enum": ["لم يعمل تيست", "عمل تيست", "جاهز للعمل"] },
+        "firstTimeTestCompletedAt": { "type": "string", "maxLength": 40 },
+        "profileSelfCompleted": { "type": "boolean" },
+        "specialistStatus": { "type": "string", "enum": ["حالي نشط", "منقطع", "انتظار", "أنهى برامجه"] },
+        "specialistStatusCode": { "type": "string", "enum": ["STS-ACTIVE", "STS-DISCONTINUED", "STS-WAITING", "STS-COMPLETED"] },
+        "specialistStatusUpdatedAt": { "type": "string", "maxLength": 40 },
+        "specialistStatusNotes": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "phone", "hierarchy", "centerId", "ownerId", "createdAt", "updatedAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Verified attendance or departure punch with GPS coordinates, device metadata, and optional snapshot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "staffId": { "type": "number" },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["حضور", "انصراف"] },
+        "time": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "timeWithSeconds": { "type": "string", "maxLength": 40 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "delay": { "type": "number" },
+        "method": { "type": "string", "enum": ["qr", "online", "manual", "gps", "gps_qr"] },
+        "distanceMeters": { "type": "number" },
+        "isWithinGps": { "type": "boolean" },
+        "locationVerified": { "type": "boolean" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "deviceId": { "type": "string", "maxLength": 120 },
+        "deviceType": { "type": "string", "maxLength": 80 },
+        "photoDataUrl": { "type": "string", "maxLength": 120000 },
+        "faceVerified": { "type": "boolean" },
+        "managerApprovalStatus": { "type": "string", "enum": ["pending", "approved", "rejected"] },
+        "approvedBy": { "type": "string", "maxLength": 120 },
+        "qrToken": { "type": "string", "maxLength": 160 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "employeeId": { "type": "number" },
+        "branchId": { "type": "string", "maxLength": 64 },
+        "checkIn": { "type": "string", "maxLength": 40 },
+        "checkOut": { "type": "string", "maxLength": 40 },
+        "sessionsToday": { "type": "number" },
+        "isFirstTimeTest": { "type": "boolean" },
+        "testLabel": { "type": "string", "maxLength": 80 },
+        "testApprovedByManager": { "type": "boolean" },
+        "testApprovedBy": { "type": "string", "maxLength": 120 },
+        "isOnline": { "type": "boolean" },
+        "attendanceType": { "type": "string", "enum": ["normal", "online"] },
+        "exceptionFlag": { "type": "boolean" },
+        "isApprovedException": { "type": "boolean" },
+        "exceptionLabel": { "type": "string", "maxLength": 160 },
+        "source": { "type": "string", "maxLength": 60 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "centerId", "type", "time", "date", "delay", "method", "ownerId", "createdAt"]
+    },
+    "Leave": {
+      "title": "Leave",
+      "description": "Employee leave, absence, or early-departure permission request.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "staffId": { "type": "number" },
+        "staffName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["غياب ليوم محدد", "غياب لفترة (إجازة)", "استئذان ساعات", "حالة طارئة"] },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "from": { "type": "string", "maxLength": 40 },
+        "to": { "type": "string", "maxLength": 40 },
+        "reason": { "type": "string", "maxLength": 600 },
+        "status": { "type": "string", "enum": ["معلق", "مقبول", "مرفوض"] },
+        "reviewedBy": { "type": "string", "maxLength": 120 },
+        "clientCreatedAt": { "type": "string", "maxLength": 30 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "staffName", "centerId", "type", "date", "status", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Archived daily or monthly branch attendance summary report kept even after pruning raw logs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "reportDate": { "type": "string", "minLength": 7, "maxLength": 30 },
+        "periodType": { "type": "string", "enum": ["daily", "monthly", "annual"] },
+        "presentCount": { "type": "number" },
+        "absentCount": { "type": "number" },
+        "lateCount": { "type": "number" },
+        "attendanceRate": { "type": "number" },
+        "summaryText": { "type": "string", "maxLength": 4000 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "centerId", "reportDate", "periodType", "ownerId", "createdAt"]
+    },
+    "QrCode": {
+      "title": "QrCode",
+      "description": "Dynamic shift-based QR session token generated by a branch account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "shiftType": { "type": "string", "enum": ["morning", "evening", "emergency"] },
+        "token": { "type": "string", "minLength": 6, "maxLength": 200 },
+        "validFrom": { "type": "string", "maxLength": 40 },
+        "validUntil": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "centerId", "shiftType", "token", "validFrom", "validUntil", "isActive", "ownerId", "createdAt"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Smart alerts for delays, unexcused absences, out-of-range scan approvals, and storage warnings.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "centerId": { "type": "string", "maxLength": 64 },
+        "staffName": { "type": "string", "maxLength": 120 },
+        "category": { "type": "string", "enum": ["late_alert", "absence_alert", "gps_approval", "daily_report", "storage_alert"] },
+        "title": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "message": { "type": "string", "minLength": 2, "maxLength": 600 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "isRead": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "title", "message", "isRead", "ownerId", "createdAt"]
+    },
+    "Backup": {
+      "title": "Backup",
+      "description": "Automated midnight or manual snapshot backup metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 2, "maxLength": 150 },
+        "backupType": { "type": "string", "enum": ["auto_midnight", "manual", "pre_cleanup"] },
+        "sizeBytes": { "type": "number" },
+        "countsSummary": { "type": "string", "maxLength": 500 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "label", "backupType", "sizeBytes", "ownerId", "createdAt"]
+    },
+    "AppLink": {
+      "title": "AppLink",
+      "description": "Developer-generated role-scoped app distribution link for auto-login.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 4, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "token": { "type": "string", "minLength": 6, "maxLength": 100 },
+        "employeeId": { "type": "number" },
+        "employeeName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "roleType": {
+          "type": "string",
+          "enum": [
+            "نسخة مدير",
+            "نسخة أخصائي",
+            "نسخة عامل",
+            "نسخة مركز",
+            "نسخة لجهاز المركز لتسجيل الحضور عليها",
+            "متابع",
+            "مدير عام",
+            "موظف",
+            "مشرف",
+            "مدير فرع",
+            "أدمن"
+          ]
+        },
+        "phone": { "type": "string", "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "username": { "type": "string", "maxLength": 60 },
+        "activationCode": { "type": "string", "maxLength": 30 },
+        "isActivated": { "type": "boolean" },
+        "activatedAt": { "type": "string", "maxLength": 40 },
+        "activationCodeUsedCount": { "type": "number" },
+        "boundDeviceId": { "type": "string", "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "token", "employeeName", "centerId", "roleType", "isActive", "ownerId", "createdAt", "updatedAt"]
+    },
+    "User": {
+      "title": "User",
+      "description": "Internal application user account stored strictly in Firestore (no Firebase Auth employee registration).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 120, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "username": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "passwordHash": { "type": "string", "minLength": 10, "maxLength": 200 },
+        "role": { "type": "string", "enum": ["مدير", "أخصائي", "إداري"] },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "phone": { "type": "string", "maxLength": 30 },
+        "staffId": { "type": "number" },
+        "boundDeviceId": { "type": "string", "maxLength": 120 },
+        "isActive": { "type": "boolean" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "username", "passwordHash", "role", "centerId", "ownerId", "createdAt", "updatedAt"]
+    },
+    "Session": {
+      "title": "Session",
+      "description": "Specialist rehabilitation session linked to specialist staff member, center branch, date/time, and cases count.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "number" },
+        "title": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "specialistId": { "type": "number" },
+        "specialistName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "category": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "centerId": { "type": "string", "maxLength": 64 },
+        "centerName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "status": { "type": "string", "enum": ["قادمة", "جارية", "مكتملة"] },
+        "casesCount": { "type": "number" },
+        "specialistStatus": { "type": "string", "enum": ["حالي نشط", "منقطع", "انتظار", "أنهى برامجه"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "specialistName", "category", "date", "time", "centerName", "status", "casesCount", "ownerId", "createdAt", "updatedAt"]
+    },
+    "SpecialistStatus": {
+      "title": "SpecialistStatus",
+      "description": "Dedicated specialist program status dossier (حالي نشط, منقطع, انتظار, أنهى برامجه) with unique status code and audit metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffId": { "type": "number" },
+        "staffName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "centerName": { "type": "string", "maxLength": 140 },
+        "status": { "type": "string", "enum": ["حالي نشط", "منقطع", "انتظار", "أنهى برامجه"] },
+        "statusCode": { "type": "string", "enum": ["STS-ACTIVE", "STS-DISCONTINUED", "STS-WAITING", "STS-COMPLETED"] },
+        "notes": { "type": "string", "maxLength": 500 },
+        "updatedBy": { "type": "string", "maxLength": 120 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "staffId", "staffName", "centerId", "status", "statusCode", "ownerId", "createdAt", "updatedAt"]
+    },
+    "OnlineAttendanceAuditLog": {
+      "title": "OnlineAttendanceAuditLog",
+      "description": "Internal immutable audit log capturing authorized online attendance events without exposing them to general users or supervisors.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "action": { "type": "string", "enum": ["ONLINE_ATTENDANCE_REGISTERED"] },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "userPhone": { "type": "string", "minLength": 5, "maxLength": 30 },
+        "branchId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "branchName": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "role": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "punchType": { "type": "string", "enum": ["حضور", "انصراف"] },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "timestamp": { "type": "string", "minLength": 10, "maxLength": 50 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "distanceMeters": { "type": "number" },
+        "deviceId": { "type": "string", "maxLength": 120 },
+        "deviceType": { "type": "string", "maxLength": 80 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "action", "userId", "userName", "userPhone", "branchId", "branchName", "role", "punchType", "date", "time", "timestamp", "ownerId", "createdAt"]
+    },
+    "CaseFile": {
+      "title": "CaseFile",
+      "description": "Smart rehabilitation case dossier linked to center branch, manager, services, and assessments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseCode": { "type": "string", "maxLength": 40 },
+        "name": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "birthDate": { "type": "string", "maxLength": 20 },
+        "age": { "type": "number" },
+        "nationalId": { "type": "string", "maxLength": 30 },
+        "nationalIdLast4": { "type": "string", "maxLength": 8 },
+        "gender": { "type": "string", "enum": ["ذكر", "أنثى"] },
+        "city": { "type": "string", "maxLength": 100 },
+        "governorate": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 300 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "whatsapp": { "type": "string", "maxLength": 30 },
+        "guardianName": { "type": "string", "maxLength": 120 },
+        "diagnosis": { "type": "string", "maxLength": 250 },
+        "school": { "type": "string", "maxLength": 160 },
+        "status": { "type": "string", "enum": ["نشط", "انتظار", "متوقف", "أكمل برامجه", "متابعة"] },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "centerName": { "type": "string", "maxLength": 140 },
+        "managerName": { "type": "string", "maxLength": 120 },
+        "servicesCount": { "type": "number" },
+        "sessionsPerServiceSummary": { "type": "string", "maxLength": 400 },
+        "draftState": { "type": "string", "enum": ["draft", "final"] },
+        "notes": { "type": "string", "maxLength": 1000 },
+        "createdBy": { "type": "string", "maxLength": 120 },
+        "clientCreatedAt": { "type": "string", "maxLength": 40 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "birthDate", "status", "centerId", "draftState", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CaseService": {
+      "title": "CaseService",
+      "description": "Case assigned rehabilitation specialization, specialist link, and non-overlapping schedule slots.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "serviceName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "sessionsPerWeek": { "type": "number" },
+        "totalPlannedSessions": { "type": "number" },
+        "completedSessions": { "type": "number" },
+        "specialistId": { "type": "number" },
+        "specialistName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "dayOfWeek": { "type": "string", "maxLength": 30 },
+        "startTime": { "type": "string", "maxLength": 20 },
+        "endTime": { "type": "string", "maxLength": 20 },
+        "scheduleSlotsJson": { "type": "string", "maxLength": 4000 },
+        "isActive": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "clientCreatedAt": { "type": "string", "maxLength": 40 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "caseId", "centerId", "serviceName", "sessionsPerWeek", "totalPlannedSessions", "completedSessions", "specialistId", "specialistName", "dayOfWeek", "startTime", "endTime", "isActive", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CaseSession": {
+      "title": "CaseSession",
+      "description": "Case attendance/session execution record synced with specialist and branch totals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "caseName": { "type": "string", "minLength": 2, "maxLength": 140 },
+        "serviceId": { "type": "string", "maxLength": 100 },
+        "serviceName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "specialistId": { "type": "number" },
+        "specialistName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "centerName": { "type": "string", "maxLength": 140 },
+        "date": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "time": { "type": "string", "minLength": 2, "maxLength": 30 },
+        "checkInTime": { "type": "string", "maxLength": 30 },
+        "checkOutTime": { "type": "string", "maxLength": 30 },
+        "attendanceStatus": { "type": "string", "enum": ["تم جلسة", "حضور", "انصراف", "منقطع", "غياب"] },
+        "method": { "type": "string", "enum": ["manual", "gps", "camera_qr", "gps_qr"] },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "distanceMeters": { "type": "number" },
+        "photoDataUrl": { "type": "string", "maxLength": 120000 },
+        "linkedSessionId": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "recordedBy": { "type": "string", "maxLength": 120 },
+        "clientCreatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "caseId", "caseName", "serviceName", "specialistName", "centerId", "date", "time", "attendanceStatus", "method", "ownerId", "createdAt"]
+    },
+    "CaseAssessment": {
+      "title": "CaseAssessment",
+      "description": "Smart multidisciplinary case assessment covering speech, skills, behavior, and sensory domains.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "assessmentDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "assessorName": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "isInitialIntake": { "type": "boolean" },
+        "domainScoresJson": { "type": "string", "maxLength": 12000 },
+        "recommendations": { "type": "string", "maxLength": 4000 },
+        "recommendedServicesJson": { "type": "string", "maxLength": 2000 },
+        "assignedSpecialistIdsJson": { "type": "string", "maxLength": 1000 },
+        "assignedSpecialistNamesJson": { "type": "string", "maxLength": 2000 },
+        "customFieldsJson": { "type": "string", "maxLength": 8000 },
+        "clientCreatedAt": { "type": "string", "maxLength": 40 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "caseId", "centerId", "assessmentDate", "assessorName", "isInitialIntake", "domainScoresJson", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CasePlan": {
+      "title": "CasePlan",
+      "description": "Case rehabilitation plan, goals, test results, smart helper fields, and reserved tab fields.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "planTitle": { "type": "string", "minLength": 2, "maxLength": 200 },
+        "startDate": { "type": "string", "minLength": 8, "maxLength": 20 },
+        "endDate": { "type": "string", "maxLength": 20 },
+        "objectivesSummary": { "type": "string", "maxLength": 4000 },
+        "goalsJson": { "type": "string", "maxLength": 14000 },
+        "testResultsSummary": { "type": "string", "maxLength": 4000 },
+        "smartFieldsJson": { "type": "string", "maxLength": 8000 },
+        "reservedTabFieldsJson": { "type": "string", "maxLength": 8000 },
+        "reservedSuggestions": { "type": "string", "maxLength": 3000 },
+        "clientCreatedAt": { "type": "string", "maxLength": 40 },
+        "clientUpdatedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "caseId", "centerId", "planTitle", "startDate", "goalsJson", "ownerId", "createdAt", "updatedAt"]
+    },
+    "CaseAttachment": {
+      "title": "CaseAttachment",
+      "description": "Medical reports, IQ scales, photos, and guardian documents attached to a case dossier.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 2, "maxLength": 100, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "centerId": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "category": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 150 },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "mimeType": { "type": "string", "maxLength": 100 },
+        "dataUrl": { "type": "string", "maxLength": 460000 },
+        "sizeBytes": { "type": "number" },
+        "uploadedBy": { "type": "string", "maxLength": 120 },
+        "clientUploadedAt": { "type": "string", "maxLength": 40 },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "caseId", "centerId", "category", "title", "fileName", "dataUrl", "sizeBytes", "ownerId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/branches/{branchId}": {
+      "schema": { "$ref": "#/entities/Branch" },
+      "description": "Rehabilitation center branches with GPS fences and working hours."
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Staff profiles across branches."
+    },
+    "/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Attendance and departure logs with GPS, timestamp, and snapshot metadata."
+    },
+    "/leaves/{leaveId}": {
+      "schema": { "$ref": "#/entities/Leave" },
+      "description": "Employee leave and permission requests."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/Report" },
+      "description": "Archived summary reports retained long-term."
+    },
+    "/qr_codes/{qrId}": {
+      "schema": { "$ref": "#/entities/QrCode" },
+      "description": "Dynamic shift-scoped QR sessions generated by branch managers."
+    },
+    "/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/Notification" },
+      "description": "Operational notifications for delays, absences, GPS approvals, and storage alerts."
+    },
+    "/backups/{backupId}": {
+      "schema": { "$ref": "#/entities/Backup" },
+      "description": "Metadata records for automated midnight and manual backups."
+    },
+    "/app_links/{linkId}": {
+      "schema": { "$ref": "#/entities/AppLink" },
+      "description": "Role-scoped generated app links managed by the developer/admin."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "Internal application users authenticated via username and salted SHA-256 passwordHash in Firestore."
+    },
+    "/sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/Session" },
+      "description": "Recorded rehabilitation sessions linked to specialists and branches."
+    },
+    "/specialist_status/{statusId}": {
+      "schema": { "$ref": "#/entities/SpecialistStatus" },
+      "description": "Dedicated specialist status records tracking active, discontinued, waiting, and program-completed states."
+    },
+    "/online_attendance_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/OnlineAttendanceAuditLog" },
+      "description": "Internal immutable audit log for authorized online attendance events."
+    },
+    "/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/CaseFile" },
+      "description": "Smart rehabilitation case dossiers linked to branches and specialists."
+    },
+    "/case_services/{serviceId}": {
+      "schema": { "$ref": "#/entities/CaseService" },
+      "description": "Assigned case rehabilitation services and conflict-checked schedule slots."
+    },
+    "/case_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/CaseSession" },
+      "description": "Case session attendance records synchronized with specialist sessions."
+    },
+    "/case_assessments/{assessmentId}": {
+      "schema": { "$ref": "#/entities/CaseAssessment" },
+      "description": "Comprehensive multidisciplinary intake and follow-up assessments."
+    },
+    "/case_plans/{planId}": {
+      "schema": { "$ref": "#/entities/CasePlan" },
+      "description": "Case rehabilitation plans, test results, and reserved future fields."
+    },
+    "/case_attachments/{attachmentId}": {
+      "schema": { "$ref": "#/entities/CaseAttachment" },
+      "description": "Uploaded reports, scales, and documents linked to a case file."
+    }
+  }
+}

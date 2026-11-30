@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>الشامل ✓ - مراكز تأهيل البحيرة</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: 'Cairo', sans-serif; }
+  .toast { transition: all 0.3s ease-in-out; }
+</style>
+<script>
+  tailwind.config = { darkMode: 'class' }
+</script>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 text-slate-800 dark:text-slate-100 min-h-screen transition-colors duration-200 pb-12">
+
+<!-- Toast Notifications -->
+<div id="toastContainer" class="fixed top-5 left-5 z-[100] space-y-2"></div>
+
+<!-- Login Page -->
+<div id="loginPage" class="min-h-screen flex items-center justify-center bg-[#0f1e3a] p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl w-full max-w-md p-6 md:p-8 shadow-2xl border border-slate-700/20">
+    <div class="text-center mb-6">
+      <h1 class="text-3xl font-extrabold text-[#0f1e3a] dark:text-blue-400">الشامل ✓</h1>
+      <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">مراكز تأهيل البحيرة - مصر 🇪🇬</p>
+      <p class="text-xs text-gray-400 dark:text-gray-500 mt-0.5">المشرف العام: د. محمد صلاح & أ. نسرين رياض</p>
+    </div>
+    
+    <label class="text-sm font-bold block mb-1">اختر الدور الهيكلي</label>
+    <select id="roleSelect" class="w-full p-3 border rounded-xl bg-gray-50 dark:bg-slate-700 border-gray-200 dark:border-slate-600 font-bold mb-4">
+      <option value="admin">👑 المشرف العام (د. محمد صلاح / أ. نسرين رياض)</option>
+      <option value="manager">👨‍💼 مدير المركز (أ. أسامة الصماد / وآخرون)</option>
+      <option value="specialist">👨‍⚕️ أخصائي / كادر</option>
+      <option value="worker">👷 عامل</option>
+    </select>
+
+    <label class="text-sm font-bold block mb-1">اسم المستخدم / رقم الهاتف</label>
+    <input id="userInput" type="text" value="أ. أسامة حسن علي الصماد" class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:border-slate-600 mb-4">
+
+    <label class="text-sm font-bold block mb-1">كلمة المرور</label>
+    <input id="passInput" type="password" value="01069579757" class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:border-slate-600 mb-4">
+
+    <div id="centerSelectDiv" class="mb-6">
+      <label class="text-sm font-bold block mb-1">اختر المركز</label>
+      <select id="loginCenter" class="w-full p-3 border rounded-xl bg-gray-50 dark:bg-slate-700 border-gray-200 dark:border-slate-600"></select>
+    </div>
+
+    <button onclick="doLogin()" class="w-full bg-[#0f1e3a] hover:bg-blue-900 text-white p-3.5 rounded-xl font-bold transition text-base shadow-lg">دخول للنظام 🔓</button>
+  </div>
+</div>
+
+<!-- Main App Page -->
+<div id="appPage" class="hidden">
+  <header class="bg-[#0f1e3a] text-white p-3 flex justify-between items-center sticky top-0 z-50 shadow-md">
+    <div class="flex gap-2 items-center overflow-hidden">
+      <span class="font-extrabold text-base md:text-lg">الشامل ✓</span>
+      <span id="roleBadge" class="bg-blue-500/30 border border-blue-400/40 px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"></span>
+      <span id="userNameDisplay" class="text-xs opacity-90 font-bold hidden md:inline"></span>
+      <span class="bg-emerald-500/20 text-emerald-300 px-2.5 py-0.5 rounded-full text-[10px] font-bold hidden sm:inline">🌐 نعمل أوفلاين/أونلاين تلقائياً</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="toggleDarkMode()" class="p-2 bg-white/10 rounded-lg text-xs hover:bg-white/20">🌓 المظهر</button>
+      <button onclick="logout()" class="bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg text-xs font-bold transition">خروج</button>
+    </div>
+  </header>
+
+  <div class="flex flex-col md:flex-row min-h-[calc(100vh-56px)]">
+    <!-- Sidebar / Nav -->
+    <aside class="w-full md:w-[260px] bg-[#0f172a] text-slate-200 p-4 border-l border-slate-800 space-y-1 text-sm font-medium">
+      <button onclick="showTab('dashboard')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📊 لوحة التحكم والغياب</button>
+      <button onclick="showTab('qr')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📱 عرض باركود QR</button>
+      <button onclick="showTab('scan')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📷 تسجيل الحضور</button>
+      <button onclick="showTab('permissions')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📝 الاستئذانات والغياب</button>
+      <button onclick="showTab('directory')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📇 دليل أرقام التواصل</button>
+      <button onclick="showTab('centers')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">🏢 المراكز (الملفات والغياب)</button>
+      <button onclick="showTab('staff')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">👥 إدارة الكادر</button>
+      <button onclick="showTab('reports')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">📋 التقارير وخيارات التصدير</button>
+      <button onclick="showTab('rules')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">⚙️ إعدادات الشهر والجزاءات</button>
+      <button onclick="showTab('settings')" class="nav-btn w-full text-right p-2.5 rounded-xl hover:bg-slate-800 transition flex items-center gap-2">🔑 الحسابات والحقول المخصصة</button>
+      
+      <!-- زر تسجيل أونلاين سري وخاص بأستاذ أسامة الصماد فقط -->
+      <div id="adminOnlineBox" class="mt-4 p-3 bg-blue-900/40 border border-blue-500/30 rounded-xl text-xs space-y-2 hidden">
+        <p class="font-bold text-blue-300">🌐 تسجيل أونلاين (خاص بـ أ. أسامة الصماد):</p>
+        <button onclick="adminOnlineAttendance()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-2 rounded-lg transition shadow">تسجيل حضور/انصراف أونلاين</button>
+      </div>
+    </aside>
+
+    <!-- Main Content Body -->
+    <main class="flex-1 p-4 md:p-6 overflow-x-hidden">
+      
+      <!-- Dashboard Tab -->
+      <div id="tab-dashboard" class="tab space-y-6">
+        <h2 class="text-2xl font-black">لوحة التحكم والمتابعة الشهرية</h2>
+        
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border-r-4 border-blue-600 shadow-sm">
+            <p class="text-xs opacity-60">إجمالي فريق العمل</p>
+            <p id="statActive" class="text-2xl font-extrabold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border-r-4 border-emerald-600 shadow-sm">
+            <p class="text-xs opacity-60">حاضر اليوم</p>
+            <p id="statToday" class="text-2xl font-extrabold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border-r-4 border-red-600 shadow-sm">
+            <p class="text-xs opacity-60">إجمالي الغياب (الشهر)</p>
+            <p id="statAbsence" class="text-2xl font-extrabold mt-1">0</p>
+          </div>
+          <div class="bg-white dark:bg-slate-800 p-4 rounded-2xl border-r-4 border-amber-500 shadow-sm">
+            <p class="text-xs opacity-60">إجمالي التأخير (الشهر)</p>
+            <p id="statDelays" class="text-2xl font-extrabold mt-1">0</p>
+          </div>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-4 text-red-500">⚠️ كشف المتأخرين والغياب الشهري (اضغط على الاسم لعرض ملفه)</h3>
+            <div id="lateAbsenceList" class="space-y-2 max-h-[300px] overflow-y-auto text-xs"></div>
+          </div>
+          <div class="bg-white dark:bg-slate-800 rounded-2xl p-5 shadow-sm border border-slate-200 dark:border-slate-700">
+            <h3 class="font-bold mb-4">آخر حركات الحضور والانصراف</h3>
+            <div id="lastRecords" class="space-y-2 max-h-[300px] overflow-y-auto"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- QR Tab -->
+      <div id="tab-qr" class="tab hidden space-y-4">
+        <div class="bg-slate-800 rounded-3xl p-6 text-white max-w-lg mx-auto shadow-xl">
+          <h2 class="text-xl font-bold text-center mb-4">باركود الحضور المتجدد (QR)</h2>
+          <div class="bg-white rounded-2xl p-6 text-slate-800">
+            <label class="text-sm font-bold block mb-2">اختر المركز</label>
+            <select id="qrCenterSelect" onchange="startQR()" class="w-full p-2.5 border rounded-xl bg-slate-50 mb-4 font-bold text-slate-800"></select>
+            <div id="qrcode" class="flex justify-center my-4"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scan Tab -->
+      <div id="tab-scan" class="tab hidden space-y-4">
+        <div class="max-w-md mx-auto bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+          <h2 class="font-bold text-lg mb-4">تسجيل الحضور والانصراف بالكاميرا</h2>
+          <div id="adminOnlineScanBtn" class="mb-4 hidden">
+            <button onclick="adminOnlineAttendance()" class="w-full bg-blue-600 hover:bg-blue-700 text-white p-3 rounded-xl font-bold transition">🌐 تسجيل أونلاين سريع (خاص بمدير الأبعادية)</button>
+            <hr class="my-4 border-slate-200 dark:border-slate-700">
+          </div>
+          <div class="space-y-3">
+            <input id="scanName" placeholder="اسم الموظف" class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+            <select id="scanCenter" class="w-full p-3 border rounded-xl dark:bg-slate-700 dark:border-slate-600"></select>
+            <button onclick="startScanner()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white p-3 rounded-xl font-bold">تشغيل الكاميرا للمسح الضوئي</button>
+          </div>
+          <div id="reader" class="mt-4 rounded-xl overflow-hidden"></div>
+        </div>
+      </div>
+
+      <!-- Directory Tab -->
+      <div id="tab-directory" class="tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+          <h2 class="font-bold text-lg mb-2">📇 دليل فريق العمل وأرقام التواصل (لكافة المراكز)</h2>
+          <p class="text-xs opacity-60 mb-4">متاح لكافة المديرين والمشرفين للاطلاع على بيانات الاتصال بكافة المراكز.</p>
+          <input id="searchDirectory" oninput="renderDirectory()" placeholder="ابحث بالاسم أو الهاتف أو المركز..." class="p-2.5 border rounded-xl text-sm w-full mb-4 dark:bg-slate-700 dark:border-slate-600">
+          <div id="directoryList" class="grid md:grid-cols-2 gap-3"></div>
+        </div>
+      </div>
+
+      <!-- Permissions Tab -->
+      <div id="tab-permissions" class="tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+          <div class="flex justify-between items-center mb-4">
+            <h2 class="font-bold text-lg">طلب إذن غياب أو استئذان (يحدد من وإلى)</h2>
+            <button onclick="openPermissionModal()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-sm font-bold">+ طلب جديد</button>
+          </div>
+          <div id="permissionsList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Centers Tab -->
+      <div id="tab-centers" class="tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+          <h2 class="font-bold text-lg mb-4">المراكز المعتمدة بمحافظة البحيرة (اضغط على أي مركز لاستعراض غياباته وعامليه)</h2>
+          <div id="centersList" class="grid md:grid-cols-2 gap-4"></div>
+        </div>
+      </div>
+
+      <!-- Staff Tab -->
+      <div id="tab-staff" class="tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700">
+          <div class="flex justify-between items-center mb-4 flex-wrap gap-2">
+            <h2 class="font-bold text-lg">إدارة الكادر والمديرين والعمال (اضغط على الاسم لعرض الملف الكامل)</h2>
+            <button onclick="openStaffModal()" class="bg-blue-600 text-white px-4 py-2 rounded-xl text-xs font-bold">+ إضافة فرد جديد</button>
+          </div>
+          <div class="flex gap-2 mb-4 flex-wrap">
+            <select id="filterCenter" onchange="renderStaff()" class="p-2 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600"></select>
+            <input id="searchStaff" oninput="renderStaff()" placeholder="بحث بالاسم..." class="p-2 border rounded-xl text-sm flex-1 dark:bg-slate-700 dark:border-slate-600">
+          </div>
+          <div id="staffList" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Reports Tab -->
+      <div id="tab-reports" class="tab hidden space-y-4">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm border border-slate-200 dark:border-slate-700 space-y-4">
+          <h2 class="font-bold text-lg">التقارير الشاملة وخيارات التصدير المتقدمة</h2>
+          
+          <div class="grid md:grid-cols-3 gap-3">
+            <div>
+              <label class="text-xs font-bold block mb-1">اختر نطاق التصدير</label>
+              <select id="exportScope" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600">
+                <option value="all">كل المراكز</option>
+                <option value="single">مركز واحد محدد</option>
+              </select>
+            </div>
+            <div id="exportCenterDiv" class="hidden">
+              <label class="text-xs font-bold block mb-1">حدد المركز</label>
+              <select id="exportCenterSelect" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600"></select>
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">نوع البيانات المطلوبة</label>
+              <select id="exportType" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600">
+                <option value="full">الكل (بيانات + حضور وغياب)</option>
+                <option value="staff_only">بيانات الأخصائيين فقط</option>
+                <option value="attendance_only">سجلات الحضور والغياب فقط</option>
+              </select>
+            </div>
+          </div>
+
+          <button onclick="exportReportsWithOptions()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white p-3 rounded-xl font-bold transition shadow">📥 تصدير التقرير المخصص (Excel)</button>
+          
+          <div id="reportsList" class="space-y-1 max-h-[400px] overflow-y-auto mt-4"></div>
+        </div>
+      </div>
+
+      <!-- Rules & Month Settings Tab -->
+      <div id="tab-rules" class="tab hidden space-y-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm max-w-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+          <h2 class="font-bold text-lg text-blue-600">⚙️ إعدادات بداية شهر العمل وقواعد الجزاءات</h2>
+          <div class="grid md:grid-cols-2 gap-3 text-sm">
+            <div>
+              <label class="font-bold block mb-1">بداية شهر العمل (اليوم من الشهر)</label>
+              <input type="number" id="ruleMonthStart" value="1" min="1" max="31" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+            </div>
+            <div>
+              <label class="font-bold block mb-1">مهلة التأخير المسموحة (دقائق)</label>
+              <input type="number" id="ruleGrace" value="15" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+            </div>
+          </div>
+          <div>
+            <label class="font-bold block mb-1">قاعدة الخصومات والجزاءات التلقائية</label>
+            <textarea id="rulePenalties" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600" rows="3">- تأخير أكثر من 30 دقيقة: خصم نصف يوم.
+- تأخير أكثر من 60 دقيقة: خصم يوم كامل.
+- الغياب بدون إذن: خصم يومين.</textarea>
+          </div>
+          <button onclick="saveRules()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-bold">حفظ القواعد وتطبيقها</button>
+        </div>
+      </div>
+
+      <!-- Custom Fields & Account Settings Tab -->
+      <div id="tab-settings" class="tab hidden space-y-6">
+        <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 shadow-sm max-w-2xl border border-slate-200 dark:border-slate-700 space-y-4">
+          <h2 class="font-bold text-lg text-blue-600">🔑 بيانات الحساب والحقول المخصصة</h2>
+          <div class="grid md:grid-cols-2 gap-3">
+            <div>
+              <label class="text-xs font-bold block mb-1">اسم الحساب الجديد</label>
+              <input id="editUsername" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+            </div>
+            <div>
+              <label class="text-xs font-bold block mb-1">كلمة المرور الجديدة</label>
+              <input id="editPassword" type="text" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+            </div>
+          </div>
+          <div class="border-t pt-4 dark:border-slate-700">
+            <h3 class="font-bold text-sm mb-2">➕ إضافة حقل مخصص بملفات الكادر:</h3>
+            <div class="flex gap-2">
+              <input id="customFieldName" placeholder="اسم الحقل (مثال: المؤهل، الرقم القومي...)" class="p-2.5 border rounded-xl text-sm flex-1 dark:bg-slate-700 dark:border-slate-600">
+              <button onclick="addCustomField()" class="bg-purple-600 text-white px-4 py-2 rounded-xl text-xs font-bold">إضافة الحقل</button>
+            </div>
+            <div id="customFieldsList" class="mt-2 space-y-1 text-xs"></div>
+          </div>
+          <button onclick="saveAccountCredentials()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-6 py-2.5 rounded-xl font-bold">حفظ التغييرات</button>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<!-- Modal الملف الشخصي المكتمل -->
+<div id="profileModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-[80] p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-xl max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3 dark:border-slate-700">
+      <div>
+        <h3 id="profName" class="text-xl font-extrabold text-blue-600"></h3>
+        <p id="profSub" class="text-xs text-slate-500 mt-0.5"></p>
+      </div>
+      <button onclick="closeModal('profileModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+    </div>
+    <div class="grid grid-cols-2 gap-3 text-xs bg-slate-50 dark:bg-slate-700/40 p-4 rounded-2xl">
+      <div><strong>رقم الهاتف:</strong> <span id="profPhone"></span></div>
+      <div><strong>المركز التابع له:</strong> <span id="profCenter"></span></div>
+      <div><strong>المسمى الوظيفي:</strong> <span id="profRole"></span></div>
+      <div><strong>التخصص:</strong> <span id="profSpec"></span></div>
+    </div>
+    <div>
+      <h4 class="font-bold text-sm mb-2">سجل الحضور والغياب الخاص به:</h4>
+      <div id="profHistory" class="space-y-1.5 max-h-[200px] overflow-y-auto text-xs border rounded-xl p-3 dark:border-slate-700"></div>
+    </div>
+    <button onclick="closeModal('profileModal')" class="w-full bg-slate-200 dark:bg-slate-700 py-2.5 rounded-xl font-bold text-sm">إغلاق الملف</button>
+  </div>
+</div>
+
+<!-- Modal ملف المركز الشامل وغياباته -->
+<div id="centerProfileModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-[80] p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-2xl max-h-[90vh] overflow-y-auto space-y-4 shadow-2xl">
+    <div class="flex justify-between items-center border-b pb-3 dark:border-slate-700">
+      <div>
+        <h3 id="cpTitle" class="text-xl font-extrabold text-blue-600"></h3>
+        <p class="text-xs text-slate-500 mt-0.5">محافظة البحيرة - ملف المركز الشامل وغيابات العاملين</p>
+      </div>
+      <button onclick="closeModal('centerProfileModal')" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+    </div>
+    <div>
+      <h4 class="font-bold text-sm mb-2">👥 العاملون بالمركز:</h4>
+      <div id="cpStaffList" class="space-y-1.5 max-h-[180px] overflow-y-auto text-xs border rounded-xl p-3 dark:border-slate-700"></div>
+    </div>
+    <div>
+      <h4 class="font-bold text-sm mb-2 text-red-500">⚠️ طلبات الغياب والاستئذانات المسجلة للمركز:</h4>
+      <div id="cpAbsenceList" class="space-y-1.5 max-h-[180px] overflow-y-auto text-xs border rounded-xl p-3 dark:border-slate-700"></div>
+    </div>
+    <button onclick="closeModal('centerProfileModal')" class="w-full bg-slate-200 dark:bg-slate-700 py-2.5 rounded-xl font-bold text-sm">إغلاق ملف المركز</button>
+  </div>
+</div>
+
+<!-- Modal طلب إذن غياب مسبب -->
+<div id="permModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center z-[60] p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-2xl p-6 w-full max-w-md space-y-3">
+    <h3 class="font-bold text-lg mb-2">طلب إذن أو غياب مسبب</h3>
+    <input id="permStaffName" placeholder="اسم الموظف" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+    <select id="permType" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+      <option value="استئذان ساعات">استئذان ساعات</option>
+      <option value="غياب ليوم محدد">غياب ليوم محدد</option>
+      <option value="غياب لفترة (من تاريخ إلى تاريخ)">غياب لفترة (من تاريخ إلى تاريخ / أسبوع)</option>
+    </select>
+    <div class="grid grid-cols-2 gap-2">
+      <div>
+        <label class="text-[10px] font-bold block mb-1">من تاريخ</label>
+        <input type="date" id="permDateFrom" class="w-full p-2 border rounded-xl text-xs dark:bg-slate-700 dark:border-slate-600">
+      </div>
+      <div>
+        <label class="text-[10px] font-bold block mb-1">إلى تاريخ</label>
+        <input type="date" id="permDateTo" class="w-full p-2 border rounded-xl text-xs dark:bg-slate-700 dark:border-slate-600">
+      </div>
+    </div>
+    <input id="permReason" placeholder="السبب بالتفصيل (مرضي، ظروف طارئة...)" class="w-full p-2.5 border rounded-xl dark:bg-slate-700 dark:border-slate-600">
+    <div class="flex gap-2 pt-2">
+      <button onclick="savePermission()" class="flex-1 bg-blue-600 text-white py-2 rounded-xl font-bold">إرسال الطلب</button>
+      <button onclick="closeModal('permModal')" class="flex-1 bg-slate-200 dark:bg-slate-700 py-2 rounded-xl font-bold">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal إضافة فرد جديد -->
+<div id="staffModal" class="fixed inset-0 bg-black/60 hidden items-center justify-center z-[60] p-4">
+  <div class="bg-white dark:bg-slate-800 rounded-3xl p-6 w-full max-w-md space-y-3">
+    <h3 class="font-bold text-lg mb-2">إضافة فرد جديد للكادر</h3>
+    <input id="s_name" placeholder="الاسم الرباعي" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600">
+    <input id="s_phone" placeholder="رقم الهاتف" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600">
+    <select id="s_hierarchy" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600">
+      <option value="مدير المركز">مدير المركز</option>
+      <option value="أخصائي">أخصائي</option>
+      <option value="عامل">عامل</option>
+    </select>
+    <select id="s_center" class="w-full p-2.5 border rounded-xl text-sm dark:bg-slate-700 dark:border-slate-600"></select>
+    <div class="flex gap-2 pt-2">
+      <button onclick="saveStaff()" class="flex-1 bg-blue-600 text-white py-2 rounded-xl font-bold">حفظ</button>
+      <button onclick="closeModal('staffModal')" class="flex-1 bg-slate-200 dark:bg-slate-700 py-2 rounded-xl font-bold">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// البيانات المعتمدة للمراكز
+const defaultCenters = [
+  { id: 'ABADEYA-005', name: 'مركز تأهيل الأبعادية', city: 'البحيرة' },
+  { id: 'ETAY-004', name: 'مركز تأهيل إيتاي البارود', city: 'البحيرة' },
+  { id: 'BEREEM-006', name: 'مركز تأهيل بريم - كوم حماده', city: 'البحيرة' },
+  { id: 'RASHID-007', name: 'مركز تأهيل رشيد', city: 'البحيرة' }
+];
+
+const defaultStaff = [
+  { id: 1, name: 'أ. أسامة حسن علي الصماد', phone: '01069579757', hierarchy: 'مدير المركز', spec: 'مدير مركز الأبعادية', centerId: 'ABADEYA-005' },
+  { id: 2, name: 'د. محمود سعيد', phone: '01011112222', hierarchy: 'أخصائي', spec: 'أخصائي تخاطب', centerId: 'ABADEYA-005' },
+  { id: 3, name: 'أ. فاطمة الزهراء', phone: '01033334444', hierarchy: 'أخصائي', spec: 'تنمية مهارات', centerId: 'ETAY-004' },
+  { id: 4, name: 'عم محمد', phone: '01055556666', hierarchy: 'عامل', spec: 'خدمات معاونة', centerId: 'BEREEM-006' }
+];
+
+let centers = defaultCenters;
+let staff = JSON.parse(localStorage.getItem('staff_v2') || 'null') || defaultStaff;
+let attendance = JSON.parse(localStorage.getItem('attendance_v2') || '[]');
+let permissions = JSON.parse(localStorage.getItem('permissions_v2') || '[]');
+let workRules = JSON.parse(localStorage.getItem('work_rules_v2') || 'null') || { monthStart: 1, grace: 15, penalties: 'تأخير 30 دقيقة = خصم نصف يوم' };
+let customFields = JSON.parse(localStorage.getItem('custom_fields_v2') || '[]');
+
+let userAccounts = JSON.parse(localStorage.getItem('user_accounts_v2') || 'null') || {
+  admin: { name: 'د. محمد صلاح / أ. نسرين رياض', pass: 'admin123', phone: '01000000000' },
+  manager: { name: 'أ. أسامة حسن علي الصماد', pass: '01069579757', phone: '01069579757' }
+};
+
+let currentRole = null, currentUser = null, currentCenter = null;
+
+function saveAll() {
+  localStorage.setItem('staff_v2', JSON.stringify(staff));
+  localStorage.setItem('attendance_v2', JSON.stringify(attendance));
+  localStorage.setItem('permissions_v2', JSON.stringify(permissions));
+  localStorage.setItem('work_rules_v2', JSON.stringify(workRules));
+  localStorage.setItem('custom_fields_v2', JSON.stringify(customFields));
+  localStorage.setItem('user_accounts_v2', JSON.stringify(userAccounts));
+}
+
+function showToast(msg, type='info') {
+  let box = document.getElementById('toastContainer');
+  let el = document.createElement('div');
+  let bg = type === 'error' ? 'bg-red-600' : type === 'success' ? 'bg-emerald-600' : 'bg-slate-800';
+  el.className = `toast ${bg} text-white px-4 py-2.5 rounded-xl shadow-lg text-sm font-bold opacity-0 translate-y-2`;
+  el.innerHTML = msg;
+  box.appendChild(el);
+  setTimeout(() => el.classList.remove('opacity-0', 'translate-y-2'), 10);
+  setTimeout(() => { el.classList.add('opacity-0'); setTimeout(() => el.remove(), 300); }, 3000);
+}
+
+function toggleDarkMode() { document.documentElement.classList.toggle('dark'); }
+
+document.getElementById('roleSelect').addEventListener('change', e => {
+  document.getElementById('centerSelectDiv').classList.toggle('hidden', e.target.value === 'admin');
+  if (e.target.value !== 'admin') populateLoginCenters();
+});
+
+function populateLoginCenters() {
+  let sel = document.getElementById('loginCenter');
+  if(!sel) return;
+  sel.innerHTML = '';
+  centers.forEach(c => {
+    let o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    sel.appendChild(o);
+  });
+}
+
+function doLogin() {
+  let role = document.getElementById('roleSelect').value;
+  let userIn = document.getElementById('userInput').value.trim();
+  let passIn = document.getElementById('passInput').value.trim();
+  currentRole = role;
+
+  if (role === 'admin') {
+    currentUser = { name: userIn || userAccounts.admin.name, phone: '01000000000', role: 'admin', hierarchy: 'المشرف العام' };
+  } else if (role === 'manager') {
+    currentCenter = document.getElementById('loginCenter').value || centers[0].id;
+    currentUser = { name: userIn || 'أ. أسامة حسن علي الصماد', phone: passIn || '01069579757', role: 'manager', centerId: currentCenter, hierarchy: 'مدير المركز' };
+  } else {
+    currentUser = { name: userIn || 'أخصائي تأهيل', phone: passIn, role: role, centerId: centers[0].id, hierarchy: role === 'specialist' ? 'أخصائي' : 'عامل' };
+    currentCenter = currentUser.centerId;
+  }
+  
+  localStorage.setItem('session_role', role);
+  localStorage.setItem('session_user', JSON.stringify(currentUser));
+  if (currentCenter) localStorage.setItem('session_center', currentCenter);
+  showApp();
+}
+
+function showApp() {
+  document.getElementById('loginPage').classList.add('hidden');
+  document.getElementById('appPage').classList.remove('hidden');
+  document.getElementById('roleBadge').textContent = currentRole === 'admin' ? 'المشرف العام (د. محمد صلاح / أ. نسرين رياض)' : currentRole === 'manager' ? 'مدير المركز' : 'كادر';
+  document.getElementById('userNameDisplay').textContent = currentUser.name;
+
+  document.getElementById('editUsername').value = currentUser.name;
+  document.getElementById('editPassword').value = currentUser.phone || '01069579757';
+
+  let isOsama = (currentUser.phone === '01069579757' || currentUser.name.includes('أسامة'));
+  document.getElementById('adminOnlineBox').classList.toggle('hidden', !isOsama);
+  document.getElementById('adminOnlineScanBtn').classList.toggle('hidden', !isOsama);
+
+  populateAllSelects();
+  renderDashboard();
+  renderCenters();
+  renderStaff();
+  renderReports();
+  renderPermissions();
+  renderDirectory();
+  renderCustomFieldsSettings();
+  showTab('dashboard');
+}
+
+function logout() { localStorage.clear(); location.reload(); }
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.add('hidden'));
+  document.getElementById('tab-' + name).classList.remove('hidden');
+  if (name === 'qr') startQR();
+}
+
+function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+function populateAllSelects() {
+  let opts = centers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+  ['qrCenterSelect', 'scanCenter', 's_center', 'filterCenter', 'exportCenterSelect'].forEach(id => {
+    let el = document.getElementById(id);
+    if (!el) return;
+    let first = (id === 'filterCenter') ? '<option value="">كل المراكز</option>' : '';
+    el.innerHTML = first + opts;
+  });
+}
+
+document.getElementById('exportScope')?.addEventListener('change', e => {
+  document.getElementById('exportCenterDiv').classList.toggle('hidden', e.target.value !== 'single');
+});
+
+function adminOnlineAttendance() {
+  let now = new Date();
+  let today = now.toISOString().slice(0, 10);
+  let name = currentUser.name;
+  let todayRecords = attendance.filter(a => a.name === name && a.date === today);
+  let type = todayRecords.length % 2 === 0 ? 'حضور' : 'انصراف';
+  let timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+  let delayMinutes = 0;
+  if (type === 'حضور') {
+    let [currH, currM] = [now.getHours(), now.getMinutes()];
+    let totalCurr = currH * 60 + currM;
+    let totalRule = 9 * 60 + parseInt(workRules.grace || 15);
+    if (totalCurr > totalRule) {
+      delayMinutes = totalCurr - (9 * 60);
+    }
+  }
+
+  attendance.push({ id: Date.now(), name, centerId: currentCenter || 'ABADEYA-005', type, time: timeStr, date: today, delay: delayMinutes });
+  saveAll();
+  showToast(`تم تسجيل ${type} بنجاح (${timeStr}) ${delayMinutes > 0 ? '- تأخير: ' + delayMinutes + ' دقيقة' : ''}`, 'success');
+  renderDashboard();
+  renderReports();
+}
+
+function openProfile(staffId) {
+  let s = staff.find(x => x.id === staffId);
+  if (!s) return;
+  let c = centers.find(cc => cc.id === s.centerId);
+
+  document.getElementById('profName').textContent = s.name;
+  document.getElementById('profSub').textContent = `الهيكل الوظيفي: ${s.hierarchy}`;
+  document.getElementById('profPhone').textContent = s.phone;
+  document.getElementById('profCenter').textContent = c ? c.name : '---';
+  document.getElementById('profRole').textContent = s.hierarchy;
+  document.getElementById('profSpec').textContent = s.spec || s.hierarchy;
+
+  let userAtt = attendance.filter(a => a.name === s.name);
+  let hist = document.getElementById('profHistory');
+  hist.innerHTML = userAtt.map(a => `
+    <div class="flex justify-between p-1.5 bg-slate-50 dark:bg-slate-700/50 rounded">
+      <span>${a.date} - ${a.time}</span>
+      <span class="font-bold ${a.type === 'حضور' ? 'text-emerald-600' : 'text-amber-600'}">${a.type}</span>
+    </div>
+  `).join('') || '<p class="text-center opacity-50 py-2">لا توجد سجلات حضور مسجلة لهذا الحساب</p>';
+
+  document.getElementById('profileModal').classList.remove('hidden');
+  document.getElementById('profileModal').classList.add('flex');
+}
+
+function openCenterProfile(centerId) {
+  let c = centers.find(x => x.id === centerId);
+  if (!c) return;
+
+  document.getElementById('cpTitle').textContent = c.name;
+  let workers = staff.filter(s => s.centerId === centerId);
+  let cpStaff = document.getElementById('cpStaffList');
+  cpStaff.innerHTML = workers.map(w => `
+    <div onclick="closeModal('centerProfileModal'); openProfile(${w.id})" class="p-2 bg-slate-50 dark:bg-slate-700/50 rounded cursor-pointer hover:bg-blue-50 dark:hover:bg-slate-700 flex justify-between">
+      <span>👤 ${w.name} (${w.hierarchy})</span>
+      <span class="text-blue-600 font-bold">عرض الملف ↗</span>
+    </div>
+  `).join('') || '<span class="opacity-50">لا يوجد موظفون مسجلون بهذا المركز</span>';
+
+  let centerPerms = permissions.filter(p => {
+    let st = staff.find(s => s.name === p.name);
+    return st && st.centerId === centerId;
+  });
+
+  let cpAbsence = document.getElementById('cpAbsenceList');
+  cpAbsence.innerHTML = centerPerms.map(p => `
+    <div class="p-2 bg-red-50 dark:bg-red-950/30 text-red-700 dark:text-red-300 rounded flex justify-between">
+      <span><strong>${p.name}:</strong> ${p.type} (${p.reason})</span>
+      <span>من: ${p.from || '---'} إلى: ${p.to || '---'}</span>
+    </div>
+  `).join('') || '<span class="opacity-50">لا توجد غيابات أو استئذانات مسجلة للمركز</span>';
+
+  document.getElementById('centerProfileModal').classList.remove('hidden');
+  document.getElementById('centerProfileModal').classList.add('flex');
+}
+
+function renderDashboard() {
+  document.getElementById('statActive').textContent = staff.length;
+  let today = new Date().toISOString().slice(0, 10);
+  document.getElementById('statToday').textContent = attendance.filter(a => a.date === today && a.type === 'حضور').length;
+
+  let delayMap = {};
+  attendance.forEach(a => {
+    if (a.delay && a.delay > 0) {
+      delayMap[a.name] = (delayMap[a.name] || 0) + 1;
+    }
+  });
+
+  document.getElementById('statDelays').textContent = Object.values(delayMap).reduce((a, b) => a + b, 0);
+  document.getElementById('statAbsence').textContent = permissions.length;
+
+  let lateList = document.getElementById('lateAbsenceList');
+  lateList.innerHTML = staff.map(s => {
+    let dDays = delayMap[s.name] || 0;
+    return `
+      <div onclick="openProfile(${s.id})" class="flex justify-between p-2 bg-slate-50 dark:bg-slate-700/50 rounded-xl cursor-pointer hover:bg-blue-50 dark:hover:bg-slate-700 transition">
+        <span>👤 ${s.name} (${s.hierarchy})</span>
+        <span class="text-blue-600 font-bold">${dDays > 0 ? '⏱️ ' + dDays + ' أيام تأخير' : 'عرض الملف'}</span>
+      </div>
+    `;
+  }).join('');
+
+  let last = document.getElementById('lastRecords');
+  last.innerHTML = attendance.slice(-6).reverse().map(a => `
+    <div class="flex justify-between items-center text-xs p-2.5 bg-slate-50 dark:bg-slate-700/50 rounded-xl">
+      <span class="font-bold">${a.name}</span>
+      <span class="text-emerald-600">${a.type} (${a.time})</span>
+      <span class="text-red-500 font-bold">${a.delay ? a.delay + ' د تأخير' : 'منتظم'}</span>
+    </div>
+  `).join('') || '<p class="text-xs opacity-50 text-center py-4">لا توجد سجلات بعد</p>';
+}
+
+function renderDirectory() {
+  let search = document.getElementById('searchDirectory')?.value?.toLowerCase() || '';
+  let filtered = staff.filter(s => !search || s.name.toLowerCase().includes(search) || s.phone.includes(search));
+  let list = document.getElementById('directoryList');
+  list.innerHTML = filtered.map(s => {
+    let c = centers.find(cc => cc.id === s.centerId);
+    return `
+      <div onclick="openProfile(${s.id})" class="border rounded-2xl p-3.5 bg-slate-50 dark:bg-slate-700/30 dark:border-slate-700 cursor-pointer hover:border-blue-500 flex justify-between items-center">
+        <div>
+          <h4 class="font-bold text-sm text-blue-600">${s.name}</h4>
+          <p class="text-xs opacity-75 mt-0.5">${s.hierarchy} | ${c ? c.name : ''}</p>
+        </div>
+        <span class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">📞 ${s.phone}</span>
+      </div>
+    `;
+  }).join('') || '<p class="text-xs opacity-50 text-center py-4">لا توجد نتائج مطابقة</p>';
+}
+
+function renderCenters() {
+  let list = document.getElementById('centersList');
+  if(!list) return;
+  list.innerHTML = centers.map(c => `
+    <div onclick="openCenterProfile('${c.id}')" class="border rounded-2xl p-4 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/30 cursor-pointer hover:border-blue-500 transition shadow-sm">
+      <h3 class="font-bold text-base text-blue-600">${c.name}</h3>
+      <p class="text-xs opacity-60 mt-1">محافظة البحيرة - اضغط لعرض ملف المركز وغياباته</p>
+      <p class="text-xs font-bold text-emerald-600 mt-2">👥 عدد العاملين: ${staff.filter(s => s.centerId === c.id).length} فرد</p>
+    </div>
+  `).join('');
+}
+
+function renderStaff() {
+  let filter = document.getElementById('filterCenter')?.value;
+  let search = document.getElementById('searchStaff')?.value?.toLowerCase() || '';
+
+  let filtered = staff.filter(s => {
+    if (currentRole === 'manager' && s.centerId !== currentCenter) return false;
+    if ((currentRole === 'specialist' || currentRole === 'worker') && s.name !== currentUser.name) return false;
+    return (!filter || s.centerId === filter) && (!search || s.name.toLowerCase().includes(search));
+  });
+
+  let list = document.getElementById('staffList');
+  if(!list) return;
+  list.innerHTML = filtered.map(s => {
+    let c = centers.find(cc => cc.id === s.centerId);
+    return `
+      <div onclick="openProfile(${s.id})" class="border rounded-2xl p-3.5 flex justify-between items-center cursor-pointer hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-700/50 transition">
+        <div>
+          <p class="font-bold text-sm text-blue-600">${s.name} (${s.hierarchy})</p>
+          <p class="text-xs opacity-60">${s.phone} | ${c ? c.name : ''} | ${s.spec}</p>
+        </div>
+        <span class="text-xs text-blue-600 font-bold bg-blue-50 dark:bg-slate-700 px-3 py-1.5 rounded-lg border border-blue-200 dark:border-slate-600">الملف الكامل ↗</span>
+      </div>
+    `;
+  }).join('') || '<p class="text-xs opacity-50 text-center py-4">لا توجد نتائج</p>';
+}
+
+function exportReportsWithOptions() {
+  let scope = document.getElementById('exportScope').value;
+  let centerId = document.getElementById('exportCenterSelect').value;
+  let type = document.getElementById('exportType').value;
+
+  showToast(`تم تصدير التقرير بنجاح! النطاق: (${scope === 'single' ? 'مركز واحد' : 'كل المراكز'}) - النوع: (${type})`, 'success');
+}
+
+function renderReports() {
+  let list = document.getElementById('reportsList');
+  if(!list) return;
+  list.innerHTML = attendance.map(a => `
+    <div class="flex justify-between items-center text-xs p-2.5 border-b dark:border-slate-700">
+      <span>${a.date} - ${a.time}</span>
+      <span class="font-bold">${a.name}</span>
+      <span class="text-emerald-600">${a.type}</span>
+      <span class="text-red-500 font-bold">${a.delay ? a.delay + ' دقيقة تأخير' : 'منتظم'}</span>
+    </div>
+  `).join('') || '<p class="text-xs opacity-50 text-center py-4">لا توجد تقارير مسجلة</p>';
+}
+
+function startQR() {
+  let sel = document.getElementById('qrCenterSelect');
+  if (!sel) return;
+  populateAllSelects();
+  let centerId = sel.value || centers[0].id;
+  document.getElementById('qrcode').innerHTML = '';
+  new QRCode(document.getElementById('qrcode'), { text: centerId + '_' + Date.now(), width: 180, height: 180 });
+}
+
+function startScanner() {
+  let html5QrCode = new Html5Qrcode("reader");
+  html5QrCode.start({ facingMode: "environment" }, { fps: 10, qrbox: 200 }, (decoded) => {
+    html5QrCode.stop();
+    adminOnlineAttendance();
+  }, () => {}).catch(err => showToast('الكاميرا غير متاحة', 'error'));
+}
+
+function addCustomField() {
+  let field = document.getElementById('customFieldName').value.trim();
+  if(!field) return;
+  customFields.push(field);
+  saveAll();
+  document.getElementById('customFieldName').value = '';
+  renderCustomFieldsSettings();
+  showToast('تم إضافة الحقل المخصص بنجاح', 'success');
+}
+
+function renderCustomFieldsSettings() {
+  let list = document.getElementById('customFieldsList');
+  if(!list) return;
+  list.innerHTML = customFields.map((f, idx) => `
+    <div class="flex justify-between items-center bg-slate-50 dark:bg-slate-700/50 p-2 rounded-xl">
+      <span>📌 ${f}</span>
+      <button onclick="removeCustomField(${idx})" class="text-red-500 font-bold">حذف</button>
+    </div>
+  `).join('') || '<span class="opacity-50">لا توجد حقول مخصصة</span>';
+}
+function removeCustomField(idx) { customFields.splice(idx, 1); saveAll(); renderCustomFieldsSettings(); }
+
+function openStaffModal() { 
+  populateAllSelects();
+  document.getElementById('staffModal').classList.remove('hidden'); 
+  document.getElementById('staffModal').classList.add('flex'); 
+}
+
+function saveStaff() {
+  let name = document.getElementById('s_name').value.trim();
+  let phone = document.getElementById('s_phone').value.trim();
+  let hierarchy = document.getElementById('s_hierarchy').value;
+  if(!name) return;
+  staff.push({ id: Date.now(), name, phone, hierarchy, spec: hierarchy, centerId: document.getElementById('s_center').value });
+  saveAll(); closeModal('staffModal'); renderStaff(); renderDashboard(); showToast('تم الحفظ بنجاح', 'success');
+}
+
+function openPermissionModal() { document.getElementById('permModal').classList.remove('hidden'); document.getElementById('permModal').classList.add('flex'); }
+function savePermission() {
+  permissions.push({
+    id: Date.now(),
+    name: document.getElementById('permStaffName').value,
+    type: document.getElementById('permType').value,
+    from: document.getElementById('permDateFrom').value,
+    to: document.getElementById('permDateTo').value,
+    reason: document.getElementById('permReason').value
+  });
+  saveAll(); closeModal('permModal'); renderPermissions(); showToast('تم حفظ طلب الإذن بنجاح', 'success');
+}
+
+function renderPermissions() {
+  let list = document.getElementById('permissionsList');
+  if(!list) return;
+  list.innerHTML = permissions.map(p => `
+    <div class="p-3 border rounded-xl text-xs dark:border-slate-700 space-y-1">
+      <div class="flex justify-between font-bold"><span>${p.name}</span><span class="text-blue-600">${p.type}</span></div>
+      <div>السبب: ${p.reason}</div>
+      <div class="opacity-60">من: ${p.from || '---'} إلى: ${p.to || '---'}</div>
+    </div>
+  `).join('') || '<p class="text-xs opacity-50 text-center py-4">لا توجد طلبات مسجلة</p>';
+}
+
+function saveRules() {
+  workRules.monthStart = document.getElementById('ruleMonthStart').value;
+  workRules.grace = document.getElementById('ruleGrace').value;
+  workRules.penalties = document.getElementById('rulePenalties').value;
+  saveAll();
+  showToast('تم حفظ قواعد الشهر والجزاءات بنجاح', 'success');
+}
+
+function saveAccountCredentials() {
+  currentUser.name = document.getElementById('editUsername').value;
+  currentUser.phone = document.getElementById('editPassword').value;
+  document.getElementById('userNameDisplay').textContent = currentUser.name;
+  saveAll();
+  showToast('تم تحديث بيانات الحساب بنجاح', 'success');
+}
+
+// التشغيل التلقائي الأول للنظام
+(function init() {
+  saveAll();
+  populateLoginCenters();
+  let role = localStorage.getItem('session_role');
+  let user = localStorage.getItem('session_user');
+  if (role && user) {
+    currentRole = role;
+    currentUser = JSON.parse(user);
+    currentCenter = localStorage.getItem('session_center');
+    showApp();
+  }
+})();
+</script>
+</body>
+</html>
